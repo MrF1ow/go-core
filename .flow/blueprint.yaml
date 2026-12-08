@@ -1,0 +1,32 @@
+version: 1
+scanned: "370f1725d61f59217f7fe7efd567472400a79427"
+areas:
+  - id: risk
+    paths:
+      - "**/migrations/**"
+      - "**/*.sql"
+      - .github/workflows/**
+      - .github/flow/**
+      - .env*
+    review: council
+  - id: auth-security
+    paths:
+      - internal/middleware/**
+      - internal/user/**
+      - internal/social/**
+      - internal/twofa/**
+      - internal/webauthn/**
+      - internal/oidc/**
+      - internal/session/**
+      - internal/sessiongroup/**
+      - internal/sso/**
+      - internal/rbac/**
+      - internal/operator/**
+      - internal/bruteforce/**
+      - internal/webhook/**
+      - internal/admin/account_service.go
+      - internal/admin/apikey_util.go
+      - internal/admin/gui_iam.go
+      - internal/admin/operator_handler.go
+      - pkg/jwt/**
+    review: council

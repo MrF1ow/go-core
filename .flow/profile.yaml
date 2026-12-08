@@ -1,0 +1,33 @@
+# Flow autonomy profile. Read by every flow skill; never asked per task.
+# profile: hands-off | standard | collaborative | local-only   gates: auto | ask | never
+# Corrections from the user are written here, with a history line saying when and why.
+profile: hands-off
+max_leads: 5               # leads per conductor running at once
+gates:
+  commit: auto
+  push: auto
+  open_pr: auto
+  merge: auto
+  tag: auto
+delivery: pr            # pr | stack | local
+checks:
+  - "test -z \"$(gofmt -l .)\""
+  - "go vet ./..."
+  - "go build ./..."
+  - "go test -count=1 ./..."
+test_setup: "go mod download"
+test_one: "go test -count=1 -run {pattern} $(dirname {file})"
+risk:
+  checks: ["go test -race -count=1 ./..."]
+deploy_on_merge: false
+rules: []                  # repo rules every delegate brief carries
+public: true              # true = PRs and commits never mention the plan; .flow/plans/ is ignored through .git/info/exclude
+# testing_skill: .agents/skills/<repo>-test/SKILL.md (default)   check_changed: <command checking only what changed>
+# scope_with: [{ when: <path or glob>, also: [<path or glob>] }]   files that change together; plan check fails a phase scope that covers `when` but not `also`
+# policy: ["<command>"]   extra repo rules the CI policy job runs from the base checkout (REPO, PR_NUMBER, GH_TOKEN set)
+history:
+  - "2026-12-08: inferred hands-off (personal repo with CI and an unprotected default branch); public repo"
+  - "2026-12-07: checks add gofmt and go build; test_setup/test_one set for the red check; risk.checks runs the race detector like CI. golangci-lint, gosec and govulncheck left out locally: the installed binaries are built with Go 1.26 and fail under Go 1.27 (CI still runs gosec and govulncheck)"
+  - "2026-12-07: deploy_on_merge false (Go library; consumers pick up changes by module version); owner gate: full send (supervisor's answer)"
+  - "2026-12-08: full send: no area with proofs or merge: owner (1 review-only area in .flow/blueprint.yaml)"
+  - "2026-12-08: full send: no area with proofs or merge: owner (2 review-only areas in .flow/blueprint.yaml)"
