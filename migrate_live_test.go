@@ -20,11 +20,13 @@ import (
 func TestRunCoreMigrationsConcurrentLive(t *testing.T) {
 	ctx := context.Background()
 	admin := liveMigrateConn(t, envOrDefault("DB_NAME", "auth_test"))
-	defer func() {
-		if err := admin.Close(ctx); err != nil {
+	// Cleanups run last-registered first: this one runs after the DROP
+	// DATABASE cleanup below, so the drop still has an open connection.
+	t.Cleanup(func() {
+		if err := admin.Close(context.Background()); err != nil {
 			t.Logf("close admin connection: %v", err)
 		}
-	}()
+	})
 
 	dbName := "migrate_race_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{dbName}.Sanitize()); err != nil {
