@@ -1,0 +1,13 @@
+{
+    "bytes": {
+        ".agents/skills/go-core-test": 3891,
+        ".agents/skills/ponytail": 6637,
+        ".agents/skills/ponytail-audit": 1652,
+        ".agents/skills/ponytail-debt": 1703,
+        ".agents/skills/ponytail-gain": 1973,
+        ".agents/skills/ponytail-help": 2796,
+        ".agents/skills/ponytail-review": 2383,
+        ".claude/skills/go-core": 41943,
+        "CLAUDE.md": 8658
+    }
+}
