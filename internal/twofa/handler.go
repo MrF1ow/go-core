@@ -383,7 +383,8 @@ func (h *Handler) VerifyLogin(c *gin.Context) {
 			return
 		}
 
-		if userMethod == emailpkg.TwoFAMethodPasskey {
+		switch userMethod {
+		case emailpkg.TwoFAMethodPasskey:
 			// Passkey 2FA uses a two-step challenge-response flow via separate endpoints:
 			// POST /2fa/passkey/begin → POST /2fa/passkey/finish
 			// It cannot be verified with a simple code through this endpoint.
@@ -391,19 +392,19 @@ func (h *Handler) VerifyLogin(c *gin.Context) {
 				Error: "Passkey 2FA requires the /2fa/passkey/begin and /2fa/passkey/finish endpoints",
 			})
 			return
-		} else if userMethod == emailpkg.TwoFAMethodEmail {
+		case emailpkg.TwoFAMethodEmail:
 			// Email 2FA code verification
 			method = "email"
 			verificationErr = h.Service.VerifyEmail2FACode(appID, userID, req.Code)
-		} else if userMethod == emailpkg.TwoFAMethodSMS {
+		case emailpkg.TwoFAMethodSMS:
 			// SMS 2FA code verification
 			method = "sms"
 			verificationErr = h.Service.VerifySMS2FACode(appID, userID, req.Code)
-		} else if userMethod == emailpkg.TwoFAMethodBackupEmail {
+		case emailpkg.TwoFAMethodBackupEmail:
 			// Backup email 2FA code verification
 			method = "backup_email"
 			verificationErr = h.Service.VerifyBackupEmail2FACode(appID, userID, req.Code)
-		} else {
+		default:
 			// TOTP code verification (default)
 			method = "totp"
 			verificationErr = h.Service.VerifyTOTP(userID, req.Code)
