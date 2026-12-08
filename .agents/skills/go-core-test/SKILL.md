@@ -27,7 +27,7 @@ go-core is a Go module (library). `cmd/api` is a reference server that builds a 
 - Full suite: `go test -count=1 ./...` (~30 s; packages needing Redis/DB skip themselves). Plus `test -z "$(gofmt -l .)"`, `go vet ./...` (~15 s), `go build ./...`.
 - Race: `go test -race -count=1 ./...` (~2.5 min).
 - Integration (public API, needs Postgres; not run when this was written): `DB_HOST=localhost DB_PORT=<port> DB_NAME=auth_test go test -v -tags=integration -race ./app/...`. Defaults to `localhost:5432`, user/pass `postgres`, db `auth_test`; in-memory cache unless `REDIS_ADDR` is set.
-- CI runs (`.github/workflows/ci.yml`): `go test -v -race -coverprofile=coverage.out ./...` and the integration tests against Postgres 15 + Redis 7 services (ports 5435/6381), then gosec (`gosec -conf .gosec.json -exclude-dir=internal/sqlcgen ./...`) and `govulncheck ./...`. golangci-lint (`make lint`) is not in CI.
+- CI runs (`.github/workflows/ci.yml`): `go test -v -race -coverprofile=coverage.out ./...` and the integration tests against Postgres 15 + Redis 7 services (ports 5435/6381), then gosec (`gosec -conf .gosec.json -exclude-dir=internal/sqlcgen ./...`) and `govulncheck ./...`. golangci-lint (`make lint`, v2 config in `.golangci.yml`, built with v2.15.0) is a flow check but not in CI.
 - Local `golangci-lint`, `gosec` and `govulncheck` binaries were built with Go 1.26 and fail under the installed Go 1.27 (typecheck / "package without types" / "Loading packages failed" errors). Treat those as tooling failures, not code; CI still runs gosec and govulncheck.
 
 ## Verify on the real thing
