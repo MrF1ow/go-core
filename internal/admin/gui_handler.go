@@ -4962,7 +4962,7 @@ func (h *GUIHandler) UserRoleRolesForApp(c *gin.Context) {
 	var sb strings.Builder
 	sb.WriteString(`<option value="">-- Select Role --</option>`)
 	for _, r := range roles {
-		sb.WriteString(fmt.Sprintf(`<option value="%s">%s</option>`, r.ID.String(), r.Name))
+		fmt.Fprintf(&sb, `<option value="%s">%s</option>`, r.ID.String(), r.Name)
 	}
 	c.String(http.StatusOK, sb.String())
 }
@@ -4999,13 +4999,13 @@ func (h *GUIHandler) UserRoleSearchUsers(c *gin.Context) {
 		if u.Name != "" {
 			name = u.Name + " &mdash; " + u.Email
 		}
-		sb.WriteString(fmt.Sprintf(
+		fmt.Fprintf(&sb,
 			`<a href="#" class="list-group-item list-group-item-action py-2 px-3" onclick="selectUser('%s','%s'); return false;">
 				<div class="fw-semibold small">%s</div>
 				<div class="text-muted font-monospace" style="font-size:.7rem">%s</div>
 			</a>`,
 			u.ID.String(), escapeHTML(u.Email), name, u.ID.String(),
-		))
+		)
 	}
 	c.String(http.StatusOK, sb.String())
 }
