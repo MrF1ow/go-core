@@ -51,9 +51,7 @@ const (
 	bfDefaultDelayMaxSeconds = "16"
 	bfDefaultDelayTierTTL    = "30m"
 
-	bfDefaultCaptchaEnabled   = true
 	bfDefaultCaptchaThreshold = "3"
-	bfDefaultCaptchaSiteKey   = "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
 )
 
 // GUIHandler serves HTML pages for the Admin GUI.
@@ -588,10 +586,8 @@ func (h *GUIHandler) AppCreateForm(c *gin.Context) {
 		BfDelayStartAfter:  bfDefaultDelayStartAfter,
 		BfDelayMaxSeconds:  bfDefaultDelayMaxSeconds,
 		BfDelayTierTTL:     bfDefaultDelayTierTTL,
-		BfCaptchaEnabled:   bfDefaultCaptchaEnabled,
+		BfCaptchaEnabled:   bruteforce.ResolveConfig(nil).CaptchaEnabled,
 		BfCaptchaThreshold: bfDefaultCaptchaThreshold,
-		BfCaptchaSiteKey:   bfDefaultCaptchaSiteKey,
-		BfCaptchaHasSecret: true, // System default secret key is configured
 		// Password Policy defaults
 		PwMinLength: 8,
 		PwMaxLength: 128,
@@ -875,10 +871,8 @@ func (h *GUIHandler) AppEditForm(c *gin.Context) {
 	fd.BfDelayStartAfter = bfDefaultDelayStartAfter
 	fd.BfDelayMaxSeconds = bfDefaultDelayMaxSeconds
 	fd.BfDelayTierTTL = bfDefaultDelayTierTTL
-	fd.BfCaptchaEnabled = bfDefaultCaptchaEnabled
+	fd.BfCaptchaEnabled = bruteforce.ResolveConfig(app).CaptchaEnabled
 	fd.BfCaptchaThreshold = bfDefaultCaptchaThreshold
-	fd.BfCaptchaSiteKey = bfDefaultCaptchaSiteKey
-	fd.BfCaptchaHasSecret = true // System default secret key is configured
 
 	// Override with saved per-app values where non-nil
 	if app.BfLockoutEnabled != nil || app.BfLockoutThreshold != nil || app.BfLockoutDurations != nil || app.BfLockoutWindow != nil || app.BfLockoutTierTTL != nil {
