@@ -549,22 +549,23 @@ func (h *GUIHandler) AppCreateForm(c *gin.Context) {
 		Tenants              []models.Tenant
 		IsEdit               bool
 		// Brute-force overrides (nil = use global default)
-		BfLockoutOverride  bool
-		BfLockoutEnabled   bool
-		BfLockoutThreshold string
-		BfLockoutDurations string
-		BfLockoutWindow    string
-		BfLockoutTierTTL   string
-		BfDelayOverride    bool
-		BfDelayEnabled     bool
-		BfDelayStartAfter  string
-		BfDelayMaxSeconds  string
-		BfDelayTierTTL     string
-		BfCaptchaOverride  bool
-		BfCaptchaEnabled   bool
-		BfCaptchaSiteKey   string
-		BfCaptchaThreshold string
-		BfCaptchaHasSecret bool
+		BfLockoutOverride   bool
+		BfLockoutEnabled    bool
+		BfLockoutThreshold  string
+		BfLockoutDurations  string
+		BfLockoutWindow     string
+		BfLockoutTierTTL    string
+		BfDelayOverride     bool
+		BfDelayEnabled      bool
+		BfDelayStartAfter   string
+		BfDelayMaxSeconds   string
+		BfDelayTierTTL      string
+		BfCaptchaOverride   bool
+		BfCaptchaEnabled    bool
+		BfCaptchaOffAtLogin bool
+		BfCaptchaSiteKey    string
+		BfCaptchaThreshold  string
+		BfCaptchaHasSecret  bool
 		// Login Page Branding
 		LoginLogoURL        string
 		LoginPrimaryColor   string
