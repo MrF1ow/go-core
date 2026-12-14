@@ -54,6 +54,17 @@ const (
 	bfDefaultCaptchaThreshold = "3"
 )
 
+// captchaFormEnabled is what the "Enable CAPTCHA" box shows for an app. With no CAPTCHA
+// override it starts checked, so entering keys turns CAPTCHA on. With one, it shows what
+// login resolves (bruteforce.ResolveConfig), so the form never claims CAPTCHA is on while
+// login has it off.
+func captchaFormEnabled(app *models.Application) bool {
+	if app.BfCaptchaEnabled == nil && app.BfCaptchaSiteKey == nil && app.BfCaptchaSecretKey == nil && app.BfCaptchaThreshold == nil {
+		return true
+	}
+	return bruteforce.ResolveConfig(app).CaptchaEnabled
+}
+
 // GUIHandler serves HTML pages for the Admin GUI.
 // Separate from Handler (which serves the JSON admin API).
 type GUIHandler struct {
@@ -586,7 +597,7 @@ func (h *GUIHandler) AppCreateForm(c *gin.Context) {
 		BfDelayStartAfter:  bfDefaultDelayStartAfter,
 		BfDelayMaxSeconds:  bfDefaultDelayMaxSeconds,
 		BfDelayTierTTL:     bfDefaultDelayTierTTL,
-		BfCaptchaEnabled:   bruteforce.ResolveConfig(nil).CaptchaEnabled,
+		BfCaptchaEnabled:   true,
 		BfCaptchaThreshold: bfDefaultCaptchaThreshold,
 		// Password Policy defaults
 		PwMinLength: 8,
@@ -871,7 +882,7 @@ func (h *GUIHandler) AppEditForm(c *gin.Context) {
 	fd.BfDelayStartAfter = bfDefaultDelayStartAfter
 	fd.BfDelayMaxSeconds = bfDefaultDelayMaxSeconds
 	fd.BfDelayTierTTL = bfDefaultDelayTierTTL
-	fd.BfCaptchaEnabled = bruteforce.ResolveConfig(app).CaptchaEnabled
+	fd.BfCaptchaEnabled = captchaFormEnabled(app)
 	fd.BfCaptchaThreshold = bfDefaultCaptchaThreshold
 
 	// Override with saved per-app values where non-nil
@@ -914,9 +925,6 @@ func (h *GUIHandler) AppEditForm(c *gin.Context) {
 	// Override with saved per-app CAPTCHA values where non-nil
 	if app.BfCaptchaEnabled != nil || app.BfCaptchaSiteKey != nil || app.BfCaptchaSecretKey != nil || app.BfCaptchaThreshold != nil {
 		fd.BfCaptchaOverride = true
-		if app.BfCaptchaEnabled != nil {
-			fd.BfCaptchaEnabled = *app.BfCaptchaEnabled
-		}
 		if app.BfCaptchaSiteKey != nil {
 			fd.BfCaptchaSiteKey = *app.BfCaptchaSiteKey
 		}
