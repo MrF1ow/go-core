@@ -35,7 +35,7 @@ func (h *Handler) ListSessions(c *gin.Context) {
 		return
 	}
 
-	appIDVal, exists := c.Get("appID")
+	appIDVal, exists := c.Get("app_id")
 	if !exists {
 		c.JSON(http.StatusInternalServerError, dto.ErrorResponse{Error: "App ID not found in context"})
 		return
@@ -47,7 +47,7 @@ func (h *Handler) ListSessions(c *gin.Context) {
 		currentSessionID = sid.(string)
 	}
 
-	result, appErr := h.Service.ListSessions(appIDVal.(string), userID.(string), currentSessionID)
+	result, appErr := h.Service.ListSessions(appIDVal.(uuid.UUID).String(), userID.(string), currentSessionID)
 	if appErr != nil {
 		c.JSON(appErr.Code, dto.ErrorResponse{Error: appErr.Message})
 		return
@@ -75,7 +75,7 @@ func (h *Handler) RevokeSession(c *gin.Context) {
 		return
 	}
 
-	appIDVal, exists := c.Get("appID")
+	appIDVal, exists := c.Get("app_id")
 	if !exists {
 		c.JSON(http.StatusInternalServerError, dto.ErrorResponse{Error: "App ID not found in context"})
 		return
@@ -93,13 +93,13 @@ func (h *Handler) RevokeSession(c *gin.Context) {
 		return
 	}
 
-	appErr := h.Service.RevokeSession(appIDVal.(string), userID.(string), sessionID)
+	appErr := h.Service.RevokeSession(appIDVal.(uuid.UUID).String(), userID.(string), sessionID)
 	if appErr != nil {
 		c.JSON(appErr.Code, dto.ErrorResponse{Error: appErr.Message})
 		return
 	}
 
-	health.IncLogout(appIDVal.(string))
+	health.IncLogout(appIDVal.(uuid.UUID).String())
 	c.JSON(http.StatusOK, dto.MessageResponse{Message: "Session revoked successfully"})
 }
 
@@ -119,7 +119,7 @@ func (h *Handler) RevokeAllSessions(c *gin.Context) {
 		return
 	}
 
-	appIDVal, exists := c.Get("appID")
+	appIDVal, exists := c.Get("app_id")
 	if !exists {
 		c.JSON(http.StatusInternalServerError, dto.ErrorResponse{Error: "App ID not found in context"})
 		return
@@ -131,12 +131,12 @@ func (h *Handler) RevokeAllSessions(c *gin.Context) {
 		currentSessionID = sid.(string)
 	}
 
-	appErr := h.Service.RevokeAllSessions(appIDVal.(string), userID.(string), currentSessionID)
+	appErr := h.Service.RevokeAllSessions(appIDVal.(uuid.UUID).String(), userID.(string), currentSessionID)
 	if appErr != nil {
 		c.JSON(appErr.Code, dto.ErrorResponse{Error: appErr.Message})
 		return
 	}
 
-	health.IncLogout(appIDVal.(string))
+	health.IncLogout(appIDVal.(uuid.UUID).String())
 	c.JSON(http.StatusOK, dto.MessageResponse{Message: "All other sessions revoked successfully"})
 }

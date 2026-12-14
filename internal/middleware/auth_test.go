@@ -14,6 +14,7 @@ import (
 	"github.com/MrF1ow/go-core/internal/redis"
 	"github.com/MrF1ow/go-core/pkg/jwt"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 // testStore holds the CacheStore used by tests for direct key manipulation (cleanup, etc.).
@@ -75,7 +76,7 @@ func TestAuthMiddlewareValidTokenNoRedis(t *testing.T) {
 
 	// Generate a valid token
 	userID := "test-user-id"
-	token, err := jwt.GenerateAccessToken("test-app-id", userID, "", nil, 0)
+	token, err := jwt.GenerateAccessToken("11111111-1111-1111-1111-111111111111", userID, "", nil, 0)
 	if err != nil {
 		t.Fatalf("Failed to generate test token: %v", err)
 	}
@@ -145,7 +146,7 @@ func TestAuthMiddlewareRedisUnavailable(t *testing.T) {
 
 	// Generate a valid token
 	userID := "test-user-id"
-	token, err := jwt.GenerateAccessToken("test-app-id", userID, "", nil, 0)
+	token, err := jwt.GenerateAccessToken("11111111-1111-1111-1111-111111111111", userID, "", nil, 0)
 	if err != nil {
 		t.Fatalf("Failed to generate test token: %v", err)
 	}
@@ -181,7 +182,7 @@ func TestAuthMiddlewareValidToken(t *testing.T) {
 
 	// Generate a valid token
 	userID := "test-user-id"
-	token, err := jwt.GenerateAccessToken("test-app-id", userID, "", nil, 0)
+	token, err := jwt.GenerateAccessToken("11111111-1111-1111-1111-111111111111", userID, "", nil, 0)
 	if err != nil {
 		t.Fatalf("Failed to generate test token: %v", err)
 	}
@@ -221,13 +222,13 @@ func TestAuthMiddlewareBlacklistedToken(t *testing.T) {
 
 	// Generate a valid token
 	userID := "test-user-id"
-	token, err := jwt.GenerateAccessToken("test-app-id", userID, "", nil, 0)
+	token, err := jwt.GenerateAccessToken("11111111-1111-1111-1111-111111111111", userID, "", nil, 0)
 	if err != nil {
 		t.Fatalf("Failed to generate test token: %v", err)
 	}
 
 	// Blacklist the token
-	if err := redis.BlacklistAccessToken("test-app-id", token, userID, time.Hour); err != nil {
+	if err := redis.BlacklistAccessToken("11111111-1111-1111-1111-111111111111", token, userID, time.Hour); err != nil {
 		t.Fatalf("Failed to blacklist token: %v", err)
 	}
 
@@ -255,7 +256,7 @@ func TestAuthMiddlewareBlacklistedToken(t *testing.T) {
 	}
 
 	// Cleanup
-	if err := testStore.Delete(context.Background(), "app:test-app-id:blacklist_token:"+token); err != nil {
+	if err := testStore.Delete(context.Background(), "app:11111111-1111-1111-1111-111111111111:blacklist_token:"+token); err != nil {
 		t.Logf("cleanup failed: %v", err)
 	}
 }
@@ -266,13 +267,13 @@ func TestAuthMiddlewareUserTokensBlacklisted(t *testing.T) {
 
 	// Generate a valid token
 	userID := "test-user-id-" + time.Now().Format("20060102150405") // Unique userID for this test
-	token, err := jwt.GenerateAccessToken("test-app-id", userID, "", nil, 0)
+	token, err := jwt.GenerateAccessToken("11111111-1111-1111-1111-111111111111", userID, "", nil, 0)
 	if err != nil {
 		t.Fatalf("Failed to generate test token: %v", err)
 	}
 
 	// Blacklist all tokens for this user
-	if err := redis.BlacklistAllUserTokens("test-app-id", userID, time.Hour); err != nil {
+	if err := redis.BlacklistAllUserTokens("11111111-1111-1111-1111-111111111111", userID, time.Hour); err != nil {
 		t.Fatalf("Failed to blacklist user tokens: %v", err)
 	}
 
@@ -300,7 +301,7 @@ func TestAuthMiddlewareUserTokensBlacklisted(t *testing.T) {
 	}
 
 	// Cleanup
-	if err := testStore.Delete(context.Background(), "app:test-app-id:blacklist_user:"+userID); err != nil {
+	if err := testStore.Delete(context.Background(), "app:11111111-1111-1111-1111-111111111111:blacklist_user:"+userID); err != nil {
 		t.Logf("cleanup failed: %v", err)
 	}
 }
@@ -370,7 +371,7 @@ func TestAuthMiddlewareTokenWithoutBearer(t *testing.T) {
 
 	// Generate a valid token
 	userID := "test-user-id"
-	token, err := jwt.GenerateAccessToken("test-app-id", userID, "", nil, 0)
+	token, err := jwt.GenerateAccessToken("11111111-1111-1111-1111-111111111111", userID, "", nil, 0)
 	if err != nil {
 		t.Fatalf("Failed to generate test token: %v", err)
 	}
@@ -432,7 +433,7 @@ func TestAuthorizeRoleWithValidUser(t *testing.T) {
 	// Middleware that sets userID, appID, and roles in context (simulating AuthMiddleware)
 	router.Use(func(c *gin.Context) {
 		c.Set("userID", "test-user-id")
-		c.Set("appID", "test-app-id")
+		c.Set(AppIDKey, uuid.MustParse("11111111-1111-1111-1111-111111111111"))
 		c.Set("roles", []string{"admin", "member"})
 		c.Next()
 	})
@@ -459,7 +460,7 @@ func TestAuthorizeRoleWithoutRequiredRole(t *testing.T) {
 	// User has "member" role but requires "admin"
 	router.Use(func(c *gin.Context) {
 		c.Set("userID", "test-user-id")
-		c.Set("appID", "test-app-id")
+		c.Set(AppIDKey, uuid.MustParse("11111111-1111-1111-1111-111111111111"))
 		c.Set("roles", []string{"member"})
 		c.Next()
 	})
@@ -502,7 +503,7 @@ func TestAuthMiddlewareAndAuthorizeRoleTogether(t *testing.T) {
 
 	// Generate a valid token with "admin" role
 	userID := "test-user-id"
-	token, err := jwt.GenerateAccessToken("test-app-id", userID, "", []string{"admin"}, 0)
+	token, err := jwt.GenerateAccessToken("11111111-1111-1111-1111-111111111111", userID, "", []string{"admin"}, 0)
 	if err != nil {
 		t.Fatalf("Failed to generate test token: %v", err)
 	}
