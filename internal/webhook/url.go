@@ -3,6 +3,7 @@ package webhook
 import (
 	"errors"
 	"fmt"
+	"log"
 	"net"
 	"net/http"
 	"net/netip"
@@ -23,6 +24,42 @@ var legacyNumericHost = regexp.MustCompile(`^((0[xX][0-9a-fA-F]*|[0-9]+)\.)*(0[x
 func isPublicIP(ip netip.Addr) bool {
 	ip = ip.Unmap()
 	return ip.IsGlobalUnicast() && !ip.IsPrivate() && !cgnat.Contains(ip)
+}
+
+// errBlockedDestination is what a refused connection reports. It names no address, because
+// deliver stores the error where the tenant can read it and the address would show them
+// what a hostname resolves to inside the network.
+var errBlockedDestination = errors.New("webhook delivery: destination is not a public address")
+
+// deliveryErrorMessage is the text stored on a failed delivery, which the tenant can read.
+// A refused destination is reported without the address or redirect target the transport
+// error carries.
+func deliveryErrorMessage(err error) string {
+	if errors.Is(err, errBlockedDestination) {
+		return "delivery blocked: destination is not a public address"
+	}
+	return fmt.Sprintf("delivery error: %v", err)
+}
+
+// isOwnAddress reports whether ip is assigned to one of this host's interfaces. A global
+// address of our own is reached over loopback and can skip the host firewall, so it is not
+// a valid destination either. If the interfaces cannot be listed it fails closed.
+func isOwnAddress(ip netip.Addr) bool {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		log.Printf("[webhook] listing interface addresses failed, refusing delivery: %v", err)
+		return true
+	}
+	for _, a := range addrs {
+		ipNet, ok := a.(*net.IPNet)
+		if !ok {
+			continue
+		}
+		if own, ok := netip.AddrFromSlice(ipNet.IP); ok && own.Unmap() == ip.Unmap() {
+			return true
+		}
+	}
+	return false
 }
 
 // validateEndpointURL accepts only https URLs with a host that is not localhost
@@ -66,10 +103,12 @@ var deliveryClient = &http.Client{
 			Control: func(_, address string, _ syscall.RawConn) error {
 				ap, err := netip.ParseAddrPort(address)
 				if err != nil {
-					return fmt.Errorf("webhook delivery: invalid address %q: %w", address, err)
+					log.Printf("[webhook] refusing delivery to unparsable address %q: %v", address, err)
+					return errBlockedDestination
 				}
-				if !isPublicIP(ap.Addr()) {
-					return fmt.Errorf("webhook delivery: refusing to connect to non-public address %s", ap.Addr())
+				if !isPublicIP(ap.Addr()) || isOwnAddress(ap.Addr()) {
+					log.Printf("[webhook] refusing delivery to non-public address %s", ap.Addr())
+					return errBlockedDestination
 				}
 				return nil
 			},

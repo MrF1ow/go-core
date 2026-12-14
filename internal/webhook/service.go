@@ -241,7 +241,7 @@ func (s *Service) deliver(ep models.WebhookEndpoint, d *models.WebhookDelivery, 
 	d.LatencyMs = time.Since(start).Milliseconds()
 
 	if err != nil {
-		d.ErrorMessage = fmt.Sprintf("delivery error: %v", err)
+		d.ErrorMessage = deliveryErrorMessage(err)
 		s.scheduleRetryOrSave(d, ep)
 		return
 	}

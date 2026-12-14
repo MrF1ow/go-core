@@ -1,8 +1,12 @@
 package webhook
 
 import (
+	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -81,6 +85,12 @@ func TestDeliveryClientRefusesLoopbackTargets(t *testing.T) {
 			_ = resp.Body.Close()
 			t.Fatalf("deliveryClient reached loopback target %s", u)
 		}
+		if !errors.Is(err, errBlockedDestination) {
+			t.Errorf("refusing %s: error %v is not errBlockedDestination", u, err)
+		}
+		if msg := deliveryErrorMessage(err); strings.Contains(msg, "127.0.0.1") || strings.Contains(msg, "::1") || strings.Contains(msg, "localhost") {
+			t.Errorf("stored message for %s leaks the resolved address: %q", u, msg)
+		}
 	}
 }
 
@@ -95,4 +105,80 @@ func TestValidateEndpointURLAcceptsHostnamesWithNumbers(t *testing.T) {
 			t.Errorf("validateEndpointURL(%q) = %v, want nil", u, err)
 		}
 	}
+}
+
+func TestIsOwnAddress(t *testing.T) {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		t.Skipf("cannot list interface addresses: %v", err)
+	}
+	checked := 0
+	for _, a := range addrs {
+		ipNet, ok := a.(*net.IPNet)
+		if !ok {
+			continue
+		}
+		ip, ok := netip.AddrFromSlice(ipNet.IP)
+		if !ok {
+			continue
+		}
+		checked++
+		if !isOwnAddress(ip) {
+			t.Errorf("isOwnAddress(%s) = false for an address assigned to this host", ip)
+		}
+	}
+	if checked == 0 {
+		t.Skip("no interface addresses to check")
+	}
+	// 192.0.2.0/24 is TEST-NET-1 and is never assigned to a real interface.
+	if isOwnAddress(netip.MustParseAddr("192.0.2.1")) {
+		t.Error("isOwnAddress(192.0.2.1) = true, want false")
+	}
+}
+
+// TestDeliveryClientRefusesOwnGlobalAddress dials a listener through one of this host's
+// own public addresses. It skips on hosts that have none.
+func TestDeliveryClientRefusesOwnGlobalAddress(t *testing.T) {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		t.Skipf("cannot list interface addresses: %v", err)
+	}
+	for _, a := range addrs {
+		ipNet, ok := a.(*net.IPNet)
+		if !ok {
+			continue
+		}
+		ip, ok := netip.AddrFromSlice(ipNet.IP)
+		if !ok || !isPublicIP(ip) {
+			continue
+		}
+		ln, err := net.Listen("tcp", net.JoinHostPort("::", "0"))
+		if err != nil {
+			t.Skipf("cannot listen: %v", err)
+		}
+		defer func() { _ = ln.Close() }()
+		srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		}))
+		srv.Listener = ln
+		srv.Start()
+		defer srv.Close()
+
+		port := ln.Addr().(*net.TCPAddr).Port
+		u := "http://" + net.JoinHostPort(ip.String(), strconv.Itoa(port)) + "/"
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, u, nil)
+		if err != nil {
+			t.Fatalf("build request: %v", err)
+		}
+		resp, err := deliveryClient.Do(req)
+		if err == nil {
+			_ = resp.Body.Close()
+			t.Fatalf("deliveryClient reached this host through its own global address %s", ip)
+		}
+		if !errors.Is(err, errBlockedDestination) {
+			t.Errorf("error %v is not errBlockedDestination", err)
+		}
+		return
+	}
+	t.Skip("this host has no public interface address")
 }
