@@ -94,9 +94,9 @@ The renderer converts all variables to both `snake_case` and `PascalCase` forms,
 
 Subject lines always use Go template syntax regardless of engine.
 
-## Email Types (7 built-in)
+## Email Types (11 built-in)
 
-Constants in `internal/email/types.go`:
+Constants in `internal/email/types.go`. Every type has a hardcoded default in `defaults.go` (`defaultTemplates`) and a seed row in `migrations/008_email_system.sql`; keep the three in step:
 
 | Code | Constant | Variables Used |
 |------|----------|----------------|
@@ -107,6 +107,10 @@ Constants in `internal/email/types.go`:
 | `account_deactivated` | TypeAccountDeactivated | app_name, user_email |
 | `password_changed` | TypePasswordChanged | app_name, change_time, user_email |
 | `magic_link` | TypeMagicLink | app_name, magic_link, expiration_minutes |
+| `new_device_login` | TypeNewDeviceLogin | app_name, login_time, login_location, login_ip, login_device |
+| `suspicious_activity` | TypeSuspiciousActivity | app_name, alert_details, login_time, login_location, login_ip, login_device |
+| `api_key_expiring_soon` | TypeApiKeyExpiringSoon | app_name, api_key_name, api_key_type, api_key_prefix, api_key_expires_at, days_until_expiry |
+| `backup_email_verification` | TypeBackupEmailVerification | app_name, verification_link, backup_email, expiration_minutes |
 
 ## Default Templates
 

@@ -2,35 +2,30 @@ package email
 
 import "github.com/MrF1ow/go-core/pkg/models"
 
+// defaultTemplates maps every system email type code to its hardcoded default template.
+var defaultTemplates = map[string]func() *models.EmailTemplate{
+	TypeEmailVerification:       defaultEmailVerification,
+	TypePasswordReset:           defaultPasswordReset,
+	TypeTwoFACode:               defaultTwoFACode,
+	TypeWelcome:                 defaultWelcome,
+	TypeAccountDeactivated:      defaultAccountDeactivated,
+	TypePasswordChanged:         defaultPasswordChanged,
+	TypeMagicLink:               defaultMagicLink,
+	TypeNewDeviceLogin:          defaultNewDeviceLogin,
+	TypeSuspiciousActivity:      defaultSuspiciousActivity,
+	TypeApiKeyExpiringSoon:      defaultApiKeyExpiringSoon,
+	TypeBackupEmailVerification: defaultBackupEmailVerification,
+}
+
 // GetDefaultTemplate returns the hardcoded fallback template for a given email type.
 // These are used when neither an app-specific nor a global DB template exists.
+// Returns nil for an unknown type.
 func GetDefaultTemplate(typeCode string) *models.EmailTemplate {
-	switch typeCode {
-	case TypeEmailVerification:
-		return defaultEmailVerification()
-	case TypePasswordReset:
-		return defaultPasswordReset()
-	case TypeTwoFACode:
-		return defaultTwoFACode()
-	case TypeWelcome:
-		return defaultWelcome()
-	case TypeAccountDeactivated:
-		return defaultAccountDeactivated()
-	case TypePasswordChanged:
-		return defaultPasswordChanged()
-	case TypeMagicLink:
-		return defaultMagicLink()
-	case TypeNewDeviceLogin:
-		return defaultNewDeviceLogin()
-	case TypeSuspiciousActivity:
-		return defaultSuspiciousActivity()
-	case TypeApiKeyExpiringSoon:
-		return defaultApiKeyExpiringSoon()
-	case TypeBackupEmailVerification:
-		return defaultBackupEmailVerification()
-	default:
+	build, ok := defaultTemplates[typeCode]
+	if !ok {
 		return nil
 	}
+	return build()
 }
 
 func defaultEmailVerification() *models.EmailTemplate {

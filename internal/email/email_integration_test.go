@@ -1,8 +1,7 @@
-//go:build integration
-
 package email
 
 import (
+	"sort"
 	"testing"
 
 	"github.com/MrF1ow/go-core/pkg/models"
@@ -17,7 +16,7 @@ import (
 // sending pipeline. They run against hardcoded defaults (no database required).
 //
 // Run with:
-//   go test -v -tags=integration ./internal/email/...
+//   go test -v ./internal/email/...
 //
 // For tests against a real SMTP server, set these environment variables:
 //   SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD,
@@ -31,7 +30,7 @@ var sampleAppID = uuid.MustParse("00000000-0000-0000-0000-000000000001")
 
 // newTestService creates an email service with nil repo (hardcoded defaults only).
 func newTestService() *Service {
-	return NewService(nil, nil)
+	return NewService(nil)
 }
 
 // sampleVariables returns a complete set of test variables for all email types.
@@ -77,23 +76,22 @@ func sampleVariables() map[string]map[string]string {
 	}
 }
 
-// allEmailTypes returns the 6 system email type codes.
+// allEmailTypes returns every system email type code that has a default template,
+// taken from the same map GetDefaultTemplate reads, so the two cannot drift apart.
 func allEmailTypes() []string {
-	return []string{
-		TypeEmailVerification,
-		TypePasswordReset,
-		TypeTwoFACode,
-		TypeWelcome,
-		TypeAccountDeactivated,
-		TypePasswordChanged,
+	types := make([]string, 0, len(defaultTemplates))
+	for code := range defaultTemplates {
+		types = append(types, code)
 	}
+	sort.Strings(types)
+	return types
 }
 
 // =============================================================================
 // Test: Default Template Resolution
 // =============================================================================
 
-// TestDefaultTemplateResolution verifies that all 6 hardcoded default templates
+// TestDefaultTemplateResolution verifies that all hardcoded default templates
 // exist and have valid content (subject, HTML body, text body, engine).
 func TestDefaultTemplateResolution(t *testing.T) {
 	for _, typeCode := range allEmailTypes() {
@@ -138,7 +136,7 @@ func TestDefaultTemplateUnknownType(t *testing.T) {
 // Test: Template Rendering (all 3 engines)
 // =============================================================================
 
-// TestRenderAllDefaultTemplates renders all 6 default templates with sample
+// TestRenderAllDefaultTemplates renders all default templates with sample
 // variables and verifies the output contains expected content.
 func TestRenderAllDefaultTemplates(t *testing.T) {
 	renderer := NewRenderer()
@@ -337,7 +335,7 @@ func TestRendererRawHTML(t *testing.T) {
 // Test: Send All Email Types (via service, dev mode)
 // =============================================================================
 
-// TestSendAllEmailTypes sends all 6 email types through the service layer.
+// TestSendAllEmailTypes sends all email types through the service layer.
 // Without a real SMTP config, emails are logged to stdout (dev mode).
 // Check the test output for "EMAIL (DEVELOPMENT/FALLBACK MODE)" log lines.
 func TestSendAllEmailTypes(t *testing.T) {
@@ -462,7 +460,7 @@ func TestPreviewAllTemplates(t *testing.T) {
 // TestVariableResolverWithoutDB verifies the resolver works with nil DB.
 // Only explicit variables and the toEmail fallback should be available.
 func TestVariableResolverWithoutDB(t *testing.T) {
-	resolver := NewVariableResolver(nil)
+	resolver := NewVariableResolver()
 
 	explicitVars := map[string]string{
 		VarVerificationLink: "https://example.com/verify",
@@ -497,7 +495,7 @@ func TestVariableResolverWithoutDB(t *testing.T) {
 
 // TestVariableResolverExplicitOverridesAll verifies that explicit vars always win.
 func TestVariableResolverExplicitOverridesAll(t *testing.T) {
-	resolver := NewVariableResolver(nil)
+	resolver := NewVariableResolver()
 
 	resolved := resolver.ResolveVariables(
 		sampleAppID,
