@@ -31,6 +31,11 @@ func TestRegisterEndpointRejectsUnsafeURLs(t *testing.T) {
 		"cgnat":             "https://100.64.0.1/hook",
 		"unique-local v6":   "https://[fd00::1]/hook",
 		"v4-mapped v6":      "https://[::ffff:127.0.0.1]/hook",
+		"decimal ipv4":      "https://2130706433/hook",
+		"hex ipv4":          "https://0x7f.1/hook",
+		"octal ipv4":        "https://0177.0.0.1/hook",
+		"short ipv4":        "https://127.1/hook",
+		"zero":              "https://0/hook",
 	}
 	for name, u := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -75,6 +80,19 @@ func TestDeliveryClientRefusesLoopbackTargets(t *testing.T) {
 		if err == nil {
 			_ = resp.Body.Close()
 			t.Fatalf("deliveryClient reached loopback target %s", u)
+		}
+	}
+}
+
+func TestValidateEndpointURLAcceptsHostnamesWithNumbers(t *testing.T) {
+	for _, u := range []string{
+		"https://hooks2.example.com/hook",
+		"https://1.example.com/hook",
+		"https://api.v1.example.co/hook",
+		"https://123abc.example.com/hook",
+	} {
+		if err := validateEndpointURL(u); err != nil {
+			t.Errorf("validateEndpointURL(%q) = %v, want nil", u, err)
 		}
 	}
 }

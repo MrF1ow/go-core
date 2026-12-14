@@ -7,12 +7,17 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"regexp"
 	"strings"
 	"syscall"
 )
 
 // cgnat is the shared address space (RFC 6598), which netip does not treat as private.
 var cgnat = netip.MustParsePrefix("100.64.0.0/10")
+
+// legacyNumericHost matches hosts made only of decimal, octal or hex numbers separated by dots.
+// A real hostname always ends in a non-numeric label.
+var legacyNumericHost = regexp.MustCompile(`^((0[xX][0-9a-fA-F]*|[0-9]+)\.)*(0[xX][0-9a-fA-F]*|[0-9]+)$`)
 
 // isPublicIP reports whether ip is a globally routable unicast address.
 func isPublicIP(ip netip.Addr) bool {
@@ -41,8 +46,14 @@ func validateEndpointURL(raw string) error {
 	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
 		return errors.New("webhook URL must not point to localhost")
 	}
-	if ip, err := netip.ParseAddr(host); err == nil && !isPublicIP(ip) {
-		return errors.New("webhook URL must not point to a loopback, private or link-local address")
+	if ip, err := netip.ParseAddr(host); err == nil {
+		if !isPublicIP(ip) {
+			return errors.New("webhook URL must not point to a loopback, private or link-local address")
+		}
+	} else if legacyNumericHost.MatchString(host) {
+		// 2130706433, 0x7f.1, 0177.0.0.1 and 127.1 are not canonical IP literals but the
+		// system resolver reads them as IPv4 addresses (here 127.0.0.1).
+		return errors.New("webhook URL must use a hostname or a canonical IP address")
 	}
 	return nil
 }
