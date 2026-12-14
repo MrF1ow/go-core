@@ -27,7 +27,7 @@ type WebhookEndpointResponse struct {
 // The secret must be saved by the caller — it cannot be retrieved again.
 type CreateWebhookResponse struct {
 	Endpoint WebhookEndpointResponse `json:"endpoint"`
-	Secret   string                  `json:"secret" example:"whsec_abc123..."` // #nosec G101 -- plaintext secret, shown once
+	Secret   string                  `json:"secret" example:"whsec_abc123..."` // Plaintext secret, shown once
 }
 
 // WebhookEndpointListResponse is the paginated list response for webhook endpoints.

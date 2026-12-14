@@ -47,7 +47,7 @@ type mergeTokenPayload struct {
 	Username       string          `json:"username,omitempty"`
 	Locale         string          `json:"locale,omitempty"`
 	RawData        json.RawMessage `json:"raw_data,omitempty"`
-	AccessToken    string          `json:"access_token"` // #nosec G101 -- provider OAuth access token, not a credential
+	AccessToken    string          `json:"access_token"`
 }
 
 type Service struct {
@@ -457,7 +457,6 @@ func (s *Service) HandleGithubCallback(appID uuid.UUID, githubAccessToken string
 		return nil, errors.NewAppError(errors.ErrInternal, "Failed to create GitHub request")
 	}
 	req.Header.Set("Authorization", "token "+githubAccessToken)
-	// #nosec G107,G704 -- This is a legitimate GitHub API call with a hardcoded trusted URL
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, errors.NewAppError(errors.ErrInternal, "Failed to get user info from GitHub")
@@ -490,7 +489,6 @@ func (s *Service) HandleGithubCallback(appID uuid.UUID, githubAccessToken string
 			return nil, errors.NewAppError(errors.ErrInternal, "Failed to create GitHub emails request")
 		}
 		req.Header.Set("Authorization", "token "+githubAccessToken)
-		// #nosec G107,G704 -- This is a legitimate GitHub API call with a hardcoded trusted URL
 		resp, err := client.Do(req)
 		if err != nil {
 			return nil, errors.NewAppError(errors.ErrInternal, "Failed to get user emails from GitHub")
@@ -694,7 +692,6 @@ func (s *Service) UnlinkSocialAccount(appID, userID, socialAccountID string) *er
 // HandleGoogleLinkCallback links a Google account to an existing authenticated user
 func (s *Service) HandleGoogleLinkCallback(appID uuid.UUID, userID string, googleAccessToken string) (*models.SocialAccount, *errors.AppError) {
 	// Fetch user info from Google
-	// #nosec G107 -- URL is constructed from a trusted base with a user-provided token parameter
 	resp, err := http.Get("https://www.googleapis.com/oauth2/v2/userinfo?access_token=" + googleAccessToken)
 	if err != nil {
 		return nil, errors.NewAppError(errors.ErrInternal, "Failed to get user info from Google")
@@ -764,7 +761,6 @@ func (s *Service) HandleGoogleLinkCallback(appID uuid.UUID, userID string, googl
 // HandleFacebookLinkCallback links a Facebook account to an existing authenticated user
 func (s *Service) HandleFacebookLinkCallback(appID uuid.UUID, userID string, facebookAccessToken string) (*models.SocialAccount, *errors.AppError) {
 	// Fetch user info from Facebook Graph API
-	// #nosec G107 -- URL is constructed from a trusted base with a user-provided token parameter
 	resp, err := http.Get("https://graph.facebook.com/v18.0/me?fields=id,name,email,first_name,last_name,picture.type(large),locale&access_token=" + facebookAccessToken)
 	if err != nil {
 		return nil, errors.NewAppError(errors.ErrInternal, "Failed to get user info from Facebook")
@@ -843,7 +839,6 @@ func (s *Service) HandleGithubLinkCallback(appID uuid.UUID, userID string, githu
 		return nil, errors.NewAppError(errors.ErrInternal, "Failed to create GitHub request")
 	}
 	req.Header.Set("Authorization", "token "+githubAccessToken)
-	// #nosec G107,G704 -- This is a legitimate GitHub API call with a hardcoded trusted URL
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, errors.NewAppError(errors.ErrInternal, "Failed to get user info from GitHub")
@@ -873,7 +868,6 @@ func (s *Service) HandleGithubLinkCallback(appID uuid.UUID, userID string, githu
 			return nil, errors.NewAppError(errors.ErrInternal, "Failed to create GitHub emails request")
 		}
 		emailReq.Header.Set("Authorization", "token "+githubAccessToken)
-		// #nosec G107,G704 -- This is a legitimate GitHub API call with a hardcoded trusted URL
 		emailResp, err := client.Do(emailReq)
 		if err != nil {
 			return nil, errors.NewAppError(errors.ErrInternal, "Failed to get user emails from GitHub")

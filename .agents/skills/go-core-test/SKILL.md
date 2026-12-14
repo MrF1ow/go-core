@@ -42,7 +42,7 @@ go-core is a Go module (library). `cmd/api` is a reference server that builds a 
 - Fixed ports: compose uses 5433 (Postgres) and 6379 (Redis); `cmd/api` defaults to 8080. Use other ports for anything you start.
 - `make clean` deletes `bin/` and `tmp/`.
 - `internal/sqlcgen/` is generated: edit `internal/queries/` and run `sqlc generate`.
-- Never silence gosec (`#nosec`, `_ =`): fix the root cause (CLAUDE.md).
+- Never silence gosec (`#nosec`, `_ =`, `.gosec.json` excludes): fix the root cause.
 
 ## Clean up
 - Stop any `go run ./cmd/api` you started by its PID, never by name.
