@@ -500,6 +500,7 @@ definitions:
       endpoint:
         $ref: '#/definitions/dto.WebhookEndpointResponse'
       secret:
+        description: Plaintext secret, shown once
         example: whsec_abc123...
         type: string
     type: object
@@ -967,6 +968,7 @@ definitions:
       client_id:
         type: string
       client_secret:
+        description: Only present on create/rotate
         type: string
       created_at:
         type: string

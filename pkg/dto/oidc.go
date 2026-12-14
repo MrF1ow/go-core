@@ -47,7 +47,7 @@ type OIDCClientResponse struct {
 	Name              string `json:"name"`
 	Description       string `json:"description"`
 	ClientID          string `json:"client_id"`
-	ClientSecret      string `json:"client_secret,omitempty"`
+	ClientSecret      string `json:"client_secret,omitempty"` // Only present on create/rotate
 	RedirectURIs      string `json:"redirect_uris"`
 	AllowedGrantTypes string `json:"allowed_grant_types"`
 	AllowedScopes     string `json:"allowed_scopes"`

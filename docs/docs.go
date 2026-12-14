@@ -9605,6 +9605,7 @@ const docTemplate = `{
                     "$ref": "#/definitions/dto.WebhookEndpointResponse"
                 },
                 "secret": {
+                    "description": "Plaintext secret, shown once",
                     "type": "string",
                     "example": "whsec_abc123..."
                 }
@@ -10287,6 +10288,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "client_secret": {
+                    "description": "Only present on create/rotate",
                     "type": "string"
                 },
                 "created_at": {
