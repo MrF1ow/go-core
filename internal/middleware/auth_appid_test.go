@@ -85,3 +85,24 @@ func TestAuthMiddlewareSingleTenantNoHeaderUsesTokenApp(t *testing.T) {
 		t.Fatalf("context app id = %s, want the token's app %s", reached, appB)
 	}
 }
+
+// Consumers of app.AuthMiddleware() read the documented string key "appID"; it must carry
+// the token's app, not nothing and not the header's.
+func TestAuthMiddlewareKeepsDocumentedAppIDKey(t *testing.T) {
+	skipWithoutRedis(t)
+	appA := "11111111-1111-1111-1111-111111111111"
+	r := gin.New()
+	r.Use(AppIDMiddleware(false, "/admin-gui"))
+	r.Use(AuthMiddleware())
+	var got string
+	r.GET("/me", func(c *gin.Context) {
+		got = c.GetString("appID")
+		c.Status(http.StatusOK)
+	})
+	if w := appIDTestRequest(t, r, appA, ""); w.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d (%s)", w.Code, w.Body.String())
+	}
+	if got != appA {
+		t.Fatalf(`c.GetString("appID") = %q, want %q`, got, appA)
+	}
+}

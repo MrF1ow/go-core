@@ -100,6 +100,8 @@ func AuthMiddleware() gin.HandlerFunc {
 
 		c.Set("userID", claims.UserID)
 		c.Set(AppIDKey, tokenAppID)
+		// Consumers read the documented string key; it is always the token's app, same as AppIDKey.
+		c.Set("appID", tokenAppID.String())
 		c.Set("roles", claims.Roles)
 		if claims.SessionID != "" {
 			c.Set("sessionID", claims.SessionID)
