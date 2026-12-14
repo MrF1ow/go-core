@@ -64,6 +64,9 @@ func (s *Service) RegisterEndpoint(appID uuid.UUID, eventType, url string) (*mod
 	if !isValidEventType(eventType) {
 		return nil, "", fmt.Errorf("unsupported event type: %s", eventType)
 	}
+	if err := validateEndpointURL(url); err != nil {
+		return nil, "", err
+	}
 
 	// Generate a random 32-byte secret and encode as hex with prefix
 	rawSecret := make([]byte, 32)
@@ -234,8 +237,7 @@ func (s *Service) deliver(ep models.WebhookEndpoint, d *models.WebhookDelivery, 
 	req.Header.Set("X-Webhook-App-ID", ep.AppID.String())
 
 	start := time.Now()
-	// #nosec G107 -- URL is user-supplied but validated at endpoint creation
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := deliveryClient.Do(req)
 	d.LatencyMs = time.Since(start).Milliseconds()
 
 	if err != nil {
