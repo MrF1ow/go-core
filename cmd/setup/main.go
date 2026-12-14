@@ -252,7 +252,7 @@ func promptPassword() string {
 
 // readPassword reads a password from the terminal with masked input
 func readPassword() (string, error) {
-	fd := int(syscall.Stdin) // #nosec G115 -- syscall.Stdin is always a valid fd
+	fd := int(syscall.Stdin)
 	password, err := term.ReadPassword(fd)
 	if err != nil {
 		return "", fmt.Errorf("failed to read password: %w", err)

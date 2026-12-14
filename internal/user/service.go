@@ -90,8 +90,8 @@ type LoginResult struct {
 	RequiresTwoFASetup bool
 	PasswordExpired    bool // true when the password has exceeded its max age; no tokens are issued
 	UserID             uuid.UUID
-	AccessToken        string // #nosec G101,G117 -- This is a result field, not a hardcoded credential
-	RefreshToken       string // #nosec G101,G117 -- This is a result field, not a hardcoded credential
+	AccessToken        string
+	RefreshToken       string
 	SessionID          string
 	TwoFAResponse      *dto.TwoFARequiredResponse
 	TwoFASetupResponse *dto.TwoFASetupRequiredResponse

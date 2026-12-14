@@ -9605,7 +9605,6 @@ const docTemplate = `{
                     "$ref": "#/definitions/dto.WebhookEndpointResponse"
                 },
                 "secret": {
-                    "description": "#nosec G101 -- plaintext secret, shown once",
                     "type": "string",
                     "example": "whsec_abc123..."
                 }
@@ -9622,7 +9621,6 @@ const docTemplate = `{
                     "example": true
                 },
                 "password": {
-                    "description": "#nosec G101,G117 -- This is a DTO field, not a hardcoded credential",
                     "type": "string",
                     "maxLength": 128,
                     "example": "password123"
@@ -9702,7 +9700,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "smtp_password": {
-                    "description": "#nosec G101 -- This is a DTO field",
                     "type": "string"
                 },
                 "smtp_port": {
@@ -10145,7 +10142,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "password": {
-                    "description": "#nosec G101,G117 -- This is a DTO field, not a hardcoded credential",
                     "type": "string",
                     "maxLength": 128
                 }
@@ -10155,7 +10151,6 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "access_token": {
-                    "description": "#nosec G101,G117 -- This is a DTO field, not a hardcoded credential",
                     "type": "string"
                 },
                 "password_expired": {
@@ -10163,7 +10158,6 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "refresh_token": {
-                    "description": "#nosec G101,G117 -- This is a DTO field, not a hardcoded credential",
                     "type": "string"
                 }
             }
@@ -10176,11 +10170,9 @@ const docTemplate = `{
             ],
             "properties": {
                 "access_token": {
-                    "description": "#nosec G101,G117 -- This is a DTO field, not a hardcoded credential",
                     "type": "string"
                 },
                 "refresh_token": {
-                    "description": "#nosec G101,G117 -- This is a DTO field, not a hardcoded credential",
                     "type": "string"
                 }
             }
@@ -10207,7 +10199,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "token": {
-                    "description": "#nosec G101 -- This is a DTO field, not a hardcoded credential",
                     "type": "string"
                 }
             }
@@ -10220,11 +10211,9 @@ const docTemplate = `{
             ],
             "properties": {
                 "merge_token": {
-                    "description": "#nosec G101 -- DTO field, not a hardcoded credential",
                     "type": "string"
                 },
                 "password": {
-                    "description": "#nosec G101,G117 -- DTO field, not a hardcoded credential",
                     "type": "string",
                     "maxLength": 128,
                     "example": "s3cr3t"
@@ -10235,14 +10224,12 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "access_token": {
-                    "description": "#nosec G101,G117 -- DTO field",
                     "type": "string"
                 },
                 "message": {
                     "type": "string"
                 },
                 "refresh_token": {
-                    "description": "#nosec G101,G117 -- DTO field",
                     "type": "string"
                 }
             }
@@ -10300,7 +10287,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "client_secret": {
-                    "description": "#nosec G101 -- only present on create/rotate",
                     "type": "string"
                 },
                 "created_at": {
@@ -10472,7 +10458,6 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "access_token": {
-                    "description": "#nosec G101 -- DTO field",
                     "type": "string"
                 },
                 "expires_in": {
@@ -10480,11 +10465,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "id_token": {
-                    "description": "#nosec G101 -- DTO field",
                     "type": "string"
                 },
                 "refresh_token": {
-                    "description": "#nosec G101 -- DTO field",
                     "type": "string"
                 },
                 "scope": {
@@ -10727,7 +10710,6 @@ const docTemplate = `{
             ],
             "properties": {
                 "refresh_token": {
-                    "description": "#nosec G101,G117 -- This is a DTO field, not a hardcoded credential",
                     "type": "string"
                 }
             }
@@ -10743,7 +10725,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "password": {
-                    "description": "#nosec G101,G117 -- This is a DTO field, not a hardcoded credential",
                     "type": "string",
                     "maxLength": 128,
                     "minLength": 8
@@ -10774,7 +10755,6 @@ const docTemplate = `{
                     "minLength": 8
                 },
                 "token": {
-                    "description": "#nosec G101 -- This is a DTO field, not a hardcoded credential",
                     "type": "string"
                 }
             }
@@ -10887,7 +10867,6 @@ const docTemplate = `{
             ],
             "properties": {
                 "new_password": {
-                    "description": "#nosec G101,G117 -- DTO field",
                     "type": "string",
                     "maxLength": 128,
                     "minLength": 8,
@@ -11160,7 +11139,6 @@ const docTemplate = `{
                     "example": "newemail@example.com"
                 },
                 "password": {
-                    "description": "#nosec G101,G117 -- This is a DTO field, not a hardcoded credential",
                     "type": "string",
                     "maxLength": 128,
                     "example": "currentpassword123"
@@ -11316,7 +11294,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "client_secret": {
-                    "description": "#nosec G101,G117 -- This is a DTO field, not a hardcoded credential",
                     "type": "string"
                 },
                 "provider": {
@@ -11856,7 +11833,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "secret": {
-                    "description": "#nosec G101,G117 -- This is a response field for TOTP secret, not a hardcoded credential",
                     "type": "string"
                 }
             }

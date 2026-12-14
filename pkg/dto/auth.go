@@ -3,25 +3,25 @@ package dto
 // RegisterRequest represents the request payload for user registration
 type RegisterRequest struct {
 	Email    string `json:"email" validate:"required,email"`
-	Password string `json:"password" validate:"required,min=8,max=128"` // #nosec G101,G117 -- This is a DTO field, not a hardcoded credential
+	Password string `json:"password" validate:"required,min=8,max=128"`
 }
 
 // LoginRequest represents the request payload for user login
 type LoginRequest struct {
 	Email        string `json:"email" validate:"required,email"`
-	Password     string `json:"password" validate:"required,max=128"` // #nosec G101,G117 -- This is a DTO field, not a hardcoded credential
-	CaptchaToken string `json:"captcha_token,omitempty"`              // Google reCAPTCHA response token (required when CAPTCHA is triggered)
+	Password     string `json:"password" validate:"required,max=128"`
+	CaptchaToken string `json:"captcha_token,omitempty"` // Google reCAPTCHA response token (required when CAPTCHA is triggered)
 }
 
 // RefreshTokenRequest represents the request payload for token refresh
 type RefreshTokenRequest struct {
-	RefreshToken string `json:"refresh_token" validate:"required"` // #nosec G101,G117 -- This is a DTO field, not a hardcoded credential
+	RefreshToken string `json:"refresh_token" validate:"required"`
 }
 
 // LogoutRequest represents the request payload for user logout
 type LogoutRequest struct {
-	RefreshToken string `json:"refresh_token" validate:"required"` // #nosec G101,G117 -- This is a DTO field, not a hardcoded credential
-	AccessToken  string `json:"access_token" validate:"required"`  // #nosec G101,G117 -- This is a DTO field, not a hardcoded credential
+	RefreshToken string `json:"refresh_token" validate:"required"`
+	AccessToken  string `json:"access_token" validate:"required"`
 }
 
 // ForgotPasswordRequest represents the request payload for forgot password
@@ -36,14 +36,14 @@ type ResendVerificationRequest struct {
 
 // ResetPasswordRequest represents the request payload for password reset
 type ResetPasswordRequest struct {
-	Token       string `json:"token" validate:"required"` // #nosec G101 -- This is a DTO field, not a hardcoded credential
+	Token       string `json:"token" validate:"required"`
 	NewPassword string `json:"new_password" validate:"required,min=8,max=128"`
 }
 
 // LoginResponse represents the response payload for successful login
 type LoginResponse struct {
-	AccessToken     string `json:"access_token"`               // #nosec G101,G117 -- This is a DTO field, not a hardcoded credential
-	RefreshToken    string `json:"refresh_token"`              // #nosec G101,G117 -- This is a DTO field, not a hardcoded credential
+	AccessToken     string `json:"access_token"`
+	RefreshToken    string `json:"refresh_token"`
 	PasswordExpired bool   `json:"password_expired,omitempty"` // true when the password has expired; no tokens are issued in this case
 }
 
@@ -59,8 +59,8 @@ type TwoFARequiredResponse struct {
 // The user receives tokens so they can authenticate to the /2fa/generate endpoint
 type TwoFASetupRequiredResponse struct {
 	Message      string `json:"message"`
-	AccessToken  string `json:"access_token"`  // #nosec G101,G117 -- This is a DTO field, not a hardcoded credential
-	RefreshToken string `json:"refresh_token"` // #nosec G101,G117 -- This is a DTO field, not a hardcoded credential
+	AccessToken  string `json:"access_token"`
+	RefreshToken string `json:"refresh_token"`
 }
 
 // TwoFAVerifyRequest represents the request payload for TOTP verification
@@ -151,7 +151,7 @@ type UpdateProfileRequest struct {
 // UpdateEmailRequest represents the request payload for email update
 type UpdateEmailRequest struct {
 	Email    string `json:"email" validate:"required,email" example:"newemail@example.com"`
-	Password string `json:"password" validate:"required,max=128" example:"currentpassword123"` // #nosec G101,G117 -- This is a DTO field, not a hardcoded credential
+	Password string `json:"password" validate:"required,max=128" example:"currentpassword123"`
 }
 
 // UpdatePasswordRequest represents the request payload for password update
@@ -162,7 +162,7 @@ type UpdatePasswordRequest struct {
 
 // DeleteAccountRequest represents the request payload for account deletion
 type DeleteAccountRequest struct {
-	Password        string `json:"password" validate:"omitempty,max=128" example:"password123"` // #nosec G101,G117 -- This is a DTO field, not a hardcoded credential
+	Password        string `json:"password" validate:"omitempty,max=128" example:"password123"`
 	ConfirmDeletion bool   `json:"confirm_deletion" validate:"required,eq=true" example:"true"`
 }
 
@@ -189,8 +189,8 @@ type MagicLinkRequest struct {
 
 // MagicLinkVerifyRequest represents the request payload for verifying a magic link token
 type MagicLinkVerifyRequest struct {
-	Token string `json:"token" validate:"required"` // #nosec G101 -- This is a DTO field, not a hardcoded credential
-	AppID string `json:"app_id"`                    // optional: overrides the X-App-ID header for multi-app token disambiguation
+	Token string `json:"token" validate:"required"`
+	AppID string `json:"app_id"` // optional: overrides the X-App-ID header for multi-app token disambiguation
 }
 
 // AccountLockedResponse represents the response when a user's account is locked
@@ -225,7 +225,7 @@ type AddBackupEmailRequest struct {
 
 // VerifyBackupEmailRequest is the request payload for confirming the backup email token.
 type VerifyBackupEmailRequest struct {
-	Token string `json:"token" validate:"required"` // #nosec G101 -- DTO field
+	Token string `json:"token" validate:"required"`
 }
 
 // BackupEmailStatusResponse describes the current state of a user's backup email.
@@ -284,15 +284,15 @@ type TrustedDevicesListResponse struct {
 // The password is the user's existing account password, used to prove ownership
 // before linking the social provider to the existing account.
 type MergeAccountRequest struct {
-	MergeToken string `json:"merge_token" validate:"required"`                       // #nosec G101 -- DTO field, not a hardcoded credential
-	Password   string `json:"password" validate:"required,max=128" example:"s3cr3t"` // #nosec G101,G117 -- DTO field, not a hardcoded credential
+	MergeToken string `json:"merge_token" validate:"required"`
+	Password   string `json:"password" validate:"required,max=128" example:"s3cr3t"`
 }
 
 // MergeAccountResponse is returned after a successful account merge.
 type MergeAccountResponse struct {
 	Message      string `json:"message"`
-	AccessToken  string `json:"access_token"`  // #nosec G101,G117 -- DTO field
-	RefreshToken string `json:"refresh_token"` // #nosec G101,G117 -- DTO field
+	AccessToken  string `json:"access_token"`
+	RefreshToken string `json:"refresh_token"`
 }
 
 // ============================================================================
@@ -302,5 +302,5 @@ type MergeAccountResponse struct {
 // SetPasswordRequest is used by social-only users (no existing password) to set
 // an initial password so they can also log in with email + password.
 type SetPasswordRequest struct {
-	NewPassword string `json:"new_password" validate:"required,min=8,max=128" example:"Sup3rS3cure!"` // #nosec G101,G117 -- DTO field
+	NewPassword string `json:"new_password" validate:"required,min=8,max=128" example:"Sup3rS3cure!"`
 }

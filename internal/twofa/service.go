@@ -40,7 +40,7 @@ func NewService(userRepo *user.Repository, emailService *emailpkg.Service) *Serv
 }
 
 type TwoFASetupResponse struct {
-	Secret     string `json:"secret"` // #nosec G101,G117 -- This is a response field for TOTP secret, not a hardcoded credential
+	Secret     string `json:"secret"`
 	QRCodeURL  string `json:"qr_code_url"`
 	QRCodeData []byte `json:"qr_code_data,omitempty"`
 }

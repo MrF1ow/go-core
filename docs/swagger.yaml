@@ -500,7 +500,6 @@ definitions:
       endpoint:
         $ref: '#/definitions/dto.WebhookEndpointResponse'
       secret:
-        description: '#nosec G101 -- plaintext secret, shown once'
         example: whsec_abc123...
         type: string
     type: object
@@ -510,7 +509,6 @@ definitions:
         example: true
         type: boolean
       password:
-        description: '#nosec G101,G117 -- This is a DTO field, not a hardcoded credential'
         example: password123
         maxLength: 128
         type: string
@@ -563,7 +561,6 @@ definitions:
       smtp_host:
         type: string
       smtp_password:
-        description: '#nosec G101 -- This is a DTO field'
         type: string
       smtp_port:
         maximum: 65535
@@ -869,7 +866,6 @@ definitions:
       email:
         type: string
       password:
-        description: '#nosec G101,G117 -- This is a DTO field, not a hardcoded credential'
         maxLength: 128
         type: string
     required:
@@ -879,23 +875,19 @@ definitions:
   dto.LoginResponse:
     properties:
       access_token:
-        description: '#nosec G101,G117 -- This is a DTO field, not a hardcoded credential'
         type: string
       password_expired:
         description: true when the password has expired; no tokens are issued in this
           case
         type: boolean
       refresh_token:
-        description: '#nosec G101,G117 -- This is a DTO field, not a hardcoded credential'
         type: string
     type: object
   dto.LogoutRequest:
     properties:
       access_token:
-        description: '#nosec G101,G117 -- This is a DTO field, not a hardcoded credential'
         type: string
       refresh_token:
-        description: '#nosec G101,G117 -- This is a DTO field, not a hardcoded credential'
         type: string
     required:
     - access_token
@@ -915,7 +907,6 @@ definitions:
           disambiguation'
         type: string
       token:
-        description: '#nosec G101 -- This is a DTO field, not a hardcoded credential'
         type: string
     required:
     - token
@@ -923,10 +914,8 @@ definitions:
   dto.MergeAccountRequest:
     properties:
       merge_token:
-        description: '#nosec G101 -- DTO field, not a hardcoded credential'
         type: string
       password:
-        description: '#nosec G101,G117 -- DTO field, not a hardcoded credential'
         example: s3cr3t
         maxLength: 128
         type: string
@@ -937,12 +926,10 @@ definitions:
   dto.MergeAccountResponse:
     properties:
       access_token:
-        description: '#nosec G101,G117 -- DTO field'
         type: string
       message:
         type: string
       refresh_token:
-        description: '#nosec G101,G117 -- DTO field'
         type: string
     type: object
   dto.MessageResponse:
@@ -980,7 +967,6 @@ definitions:
       client_id:
         type: string
       client_secret:
-        description: '#nosec G101 -- only present on create/rotate'
         type: string
       created_at:
         type: string
@@ -1095,16 +1081,13 @@ definitions:
   dto.OIDCTokenResponse:
     properties:
       access_token:
-        description: '#nosec G101 -- DTO field'
         type: string
       expires_in:
         description: seconds
         type: integer
       id_token:
-        description: '#nosec G101 -- DTO field'
         type: string
       refresh_token:
-        description: '#nosec G101 -- DTO field'
         type: string
       scope:
         type: string
@@ -1262,7 +1245,6 @@ definitions:
   dto.RefreshTokenRequest:
     properties:
       refresh_token:
-        description: '#nosec G101,G117 -- This is a DTO field, not a hardcoded credential'
         type: string
     required:
     - refresh_token
@@ -1272,7 +1254,6 @@ definitions:
       email:
         type: string
       password:
-        description: '#nosec G101,G117 -- This is a DTO field, not a hardcoded credential'
         maxLength: 128
         minLength: 8
         type: string
@@ -1294,7 +1275,6 @@ definitions:
         minLength: 8
         type: string
       token:
-        description: '#nosec G101 -- This is a DTO field, not a hardcoded credential'
         type: string
     required:
     - new_password
@@ -1369,7 +1349,6 @@ definitions:
   dto.SetPasswordRequest:
     properties:
       new_password:
-        description: '#nosec G101,G117 -- DTO field'
         example: Sup3rS3cure!
         maxLength: 128
         minLength: 8
@@ -1549,7 +1528,6 @@ definitions:
         example: newemail@example.com
         type: string
       password:
-        description: '#nosec G101,G117 -- This is a DTO field, not a hardcoded credential'
         example: currentpassword123
         maxLength: 128
         type: string
@@ -1662,7 +1640,6 @@ definitions:
       client_id:
         type: string
       client_secret:
-        description: '#nosec G101,G117 -- This is a DTO field, not a hardcoded credential'
         type: string
       provider:
         description: e.g., "google", "github"
@@ -2032,8 +2009,6 @@ definitions:
       qr_code_url:
         type: string
       secret:
-        description: '#nosec G101,G117 -- This is a response field for TOTP secret,
-          not a hardcoded credential'
         type: string
     type: object
 host: localhost:8080
