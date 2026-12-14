@@ -2,6 +2,8 @@
 description: pstack per-role model choices (overrides skill defaults)
 alwaysApply: true
 ---
+NEVER use fast models (`fast`, `mini`, `flash`, `haiku-fast` variants, or fast-mode model flags) anywhere: not for yourself, not for subagents, not for cloud agents, not for any role or model config.
+
 # pstack model configuration. One line per role. This file is the only map. Skills have no inline fallback.
 # `inherit-parent` or `auto` as a value: the role runs on the parent chat model (omit Task `model`). Alias entries in a panel list still count toward its fan-out.
 #
