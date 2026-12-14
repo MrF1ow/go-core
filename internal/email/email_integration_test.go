@@ -1,8 +1,8 @@
-//go:build integration
-
 package email
 
 import (
+	"sort"
+	"strings"
 	"testing"
 
 	"github.com/MrF1ow/go-core/pkg/models"
@@ -17,13 +17,9 @@ import (
 // sending pipeline. They run against hardcoded defaults (no database required).
 //
 // Run with:
-//   go test -v -tags=integration ./internal/email/...
+//   go test -v ./internal/email/...
 //
-// For tests against a real SMTP server, set these environment variables:
-//   SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD,
-//   SMTP_FROM_ADDRESS, TEST_EMAIL
-//
-// Without SMTP config, emails are logged to stdout (dev mode).
+// No SMTP is configured here, so emails are logged to stdout (dev mode).
 // =============================================================================
 
 // sampleAppID is a fake UUID used for testing (no DB lookup needed).
@@ -31,7 +27,7 @@ var sampleAppID = uuid.MustParse("00000000-0000-0000-0000-000000000001")
 
 // newTestService creates an email service with nil repo (hardcoded defaults only).
 func newTestService() *Service {
-	return NewService(nil, nil)
+	return NewService(nil)
 }
 
 // sampleVariables returns a complete set of test variables for all email types.
@@ -46,14 +42,14 @@ func sampleVariables() map[string]map[string]string {
 		},
 		TypePasswordReset: {
 			VarResetLink:         "https://example.com/reset-password?token=reset-xyz789",
-			VarExpirationMinutes: "60",
+			VarExpirationMinutes: "47",
 			VarAppName:           "Integration Test App",
 			VarUserEmail:         "testuser@example.com",
 			VarUserName:          "Test User",
 		},
 		TypeTwoFACode: {
 			VarCode:              "847293",
-			VarExpirationMinutes: "5",
+			VarExpirationMinutes: "17",
 			VarAppName:           "Integration Test App",
 			VarUserEmail:         "testuser@example.com",
 			VarUserName:          "Test User",
@@ -74,26 +70,63 @@ func sampleVariables() map[string]map[string]string {
 			VarUserEmail:  "testuser@example.com",
 			VarUserName:   "Test User",
 		},
+		TypeMagicLink: {
+			VarMagicLink:         "https://example.com/magic?token=magic-123",
+			VarExpirationMinutes: "15",
+			VarAppName:           "Integration Test App",
+			VarUserEmail:         "testuser@example.com",
+		},
+		TypeNewDeviceLogin: {
+			VarLoginTime:     "2026-02-25 14:30:00 UTC",
+			VarLoginLocation: "Berlin, Germany",
+			VarLoginIP:       "203.0.113.7",
+			VarLoginDevice:   "Firefox on Linux",
+			VarAppName:       "Integration Test App",
+			VarUserEmail:     "testuser@example.com",
+		},
+		TypeSuspiciousActivity: {
+			VarAlertDetails:  "Five failed logins in one minute",
+			VarLoginTime:     "2026-02-25 14:30:00 UTC",
+			VarLoginLocation: "Berlin, Germany",
+			VarLoginIP:       "203.0.113.7",
+			VarLoginDevice:   "Firefox on Linux",
+			VarAppName:       "Integration Test App",
+			VarUserEmail:     "testuser@example.com",
+		},
+		TypeApiKeyExpiringSoon: {
+			VarApiKeyName:      "ci-deploy-key",
+			VarApiKeyPrefix:    "ak_a1b2c3",
+			VarApiKeyType:      "admin-scope",
+			VarApiKeyExpiresAt: "2026-03-01 00:00:00 UTC",
+			VarDaysUntilExpiry: "37",
+			VarAppName:         "Integration Test App",
+		},
+		TypeBackupEmailVerification: {
+			VarVerificationLink:  "https://example.com/verify-backup?token=backup-123",
+			VarBackupEmail:       "backup@example.com",
+			VarExpirationMinutes: "30",
+			VarAppName:           "Integration Test App",
+			VarUserEmail:         "testuser@example.com",
+		},
 	}
 }
 
-// allEmailTypes returns the 6 system email type codes.
+// allEmailTypes returns every system email type code that has a default template,
+// taken from the same map GetDefaultTemplate reads, so the two cannot drift apart.
 func allEmailTypes() []string {
-	return []string{
-		TypeEmailVerification,
-		TypePasswordReset,
-		TypeTwoFACode,
-		TypeWelcome,
-		TypeAccountDeactivated,
-		TypePasswordChanged,
+	types := make([]string, 0, len(defaultTemplates))
+	for code := range defaultTemplates {
+		types = append(types, code)
 	}
+	sort.Strings(types)
+	return types
 }
 
 // =============================================================================
 // Test: Default Template Resolution
 // =============================================================================
 
-// TestDefaultTemplateResolution verifies that all 6 hardcoded default templates
+// TestDefaultTemplateResolution verifies that all hardcoded default templates
 // exist and have valid content (subject, HTML body, text body, engine).
 func TestDefaultTemplateResolution(t *testing.T) {
 	for _, typeCode := range allEmailTypes() {
@@ -138,7 +171,7 @@ func TestDefaultTemplateUnknownType(t *testing.T) {
 // Test: Template Rendering (all 3 engines)
 // =============================================================================
 
-// TestRenderAllDefaultTemplates renders all 6 default templates with sample
+// TestRenderAllDefaultTemplates renders all default templates with sample
 // variables and verifies the output contains expected content.
 func TestRenderAllDefaultTemplates(t *testing.T) {
 	renderer := NewRenderer()
@@ -173,19 +206,58 @@ func TestRenderAllDefaultTemplates(t *testing.T) {
 				assertContains(t, "subject or HTML", subject+htmlBody, appName)
 			}
 
-			// Type-specific content checks
+			// Type-specific content checks: each variable must show up in both parts.
+			var want []string
 			switch typeCode {
 			case TypeEmailVerification:
-				assertContains(t, "HTML", htmlBody, vars[VarVerificationLink])
-				assertContains(t, "text", textBody, vars[VarVerificationLink])
+				want = []string{VarVerificationLink}
 			case TypePasswordReset:
-				assertContains(t, "HTML", htmlBody, vars[VarResetLink])
-				assertContains(t, "HTML", htmlBody, vars[VarExpirationMinutes])
+				want = []string{VarResetLink, VarExpirationMinutes}
 			case TypeTwoFACode:
-				assertContains(t, "HTML", htmlBody, vars[VarCode])
-				assertContains(t, "HTML", htmlBody, vars[VarExpirationMinutes])
+				want = []string{VarCode, VarExpirationMinutes}
 			case TypePasswordChanged:
-				assertContains(t, "HTML", htmlBody, vars[VarChangeTime])
+				want = []string{VarChangeTime}
+			case TypeWelcome, TypeAccountDeactivated:
+				// these templates only use the app name, checked above
+			case TypeMagicLink:
+				want = []string{VarMagicLink, VarExpirationMinutes}
+			case TypeNewDeviceLogin:
+				want = []string{VarLoginTime, VarLoginLocation, VarLoginIP, VarLoginDevice}
+			case TypeSuspiciousActivity:
+				want = []string{VarAlertDetails, VarLoginTime, VarLoginLocation, VarLoginIP, VarLoginDevice}
+			case TypeApiKeyExpiringSoon:
+				want = []string{VarApiKeyName, VarApiKeyPrefix, VarApiKeyType, VarApiKeyExpiresAt, VarDaysUntilExpiry}
+			case TypeBackupEmailVerification:
+				want = []string{VarVerificationLink, VarBackupEmail, VarExpirationMinutes}
+			default:
+				t.Fatalf("no content check for email type %q: add sample variables and a case here", typeCode)
+			}
+			for _, v := range want {
+				assertContains(t, "HTML", htmlBody, vars[v])
+				assertContains(t, "text", textBody, vars[v])
+
+				// The sample value must come from the variable alone. If it also appears
+				// with the variable removed, the check above cannot fail when the template
+				// drops it, so the value needs to be more distinctive.
+				without := make(map[string]string, len(vars))
+				for k, val := range vars {
+					if k != v {
+						without[k] = val
+					}
+				}
+				_, htmlWithout, textWithout, err := renderer.RenderTemplate(tmpl, without)
+				if err != nil {
+					t.Fatalf("RenderTemplate without %q failed: %v", v, err)
+				}
+				for part, body := range map[string]string{"HTML": htmlWithout, "text": textWithout} {
+					if strings.Contains(body, vars[v]) {
+						t.Errorf("sample value %q for %s also appears in the %s body without the variable: use a more distinctive value", vars[v], v, part)
+					}
+				}
+			}
+			if typeCode == TypeApiKeyExpiringSoon {
+				assertContains(t, "subject", subject, vars[VarApiKeyName])
+				assertContains(t, "subject", subject, vars[VarDaysUntilExpiry])
 			}
 
 			t.Logf("OK: Rendered %s - subject=%q, html=%d bytes, text=%d bytes",
@@ -337,7 +409,7 @@ func TestRendererRawHTML(t *testing.T) {
 // Test: Send All Email Types (via service, dev mode)
 // =============================================================================
 
-// TestSendAllEmailTypes sends all 6 email types through the service layer.
+// TestSendAllEmailTypes sends all email types through the service layer.
 // Without a real SMTP config, emails are logged to stdout (dev mode).
 // Check the test output for "EMAIL (DEVELOPMENT/FALLBACK MODE)" log lines.
 func TestSendAllEmailTypes(t *testing.T) {
@@ -462,7 +534,7 @@ func TestPreviewAllTemplates(t *testing.T) {
 // TestVariableResolverWithoutDB verifies the resolver works with nil DB.
 // Only explicit variables and the toEmail fallback should be available.
 func TestVariableResolverWithoutDB(t *testing.T) {
-	resolver := NewVariableResolver(nil)
+	resolver := NewVariableResolver()
 
 	explicitVars := map[string]string{
 		VarVerificationLink: "https://example.com/verify",
@@ -497,7 +569,7 @@ func TestVariableResolverWithoutDB(t *testing.T) {
 
 // TestVariableResolverExplicitOverridesAll verifies that explicit vars always win.
 func TestVariableResolverExplicitOverridesAll(t *testing.T) {
-	resolver := NewVariableResolver(nil)
+	resolver := NewVariableResolver()
 
 	resolved := resolver.ResolveVariables(
 		sampleAppID,

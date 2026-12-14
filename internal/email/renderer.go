@@ -129,6 +129,8 @@ func (r *Renderer) buildTemplateData(vars map[string]string) map[string]interfac
 		// Convert snake_case to PascalCase for Go template
 		pascalKey := snakeToPascal(k)
 		data[pascalKey] = v
+		// The default and seeded templates spell the acronym {{.LoginIP}}, not {{.LoginIp}}.
+		data[strings.ReplaceAll(pascalKey, "Ip", "IP")] = v
 		// Also keep the original key for flexibility
 		data[k] = v
 	}
