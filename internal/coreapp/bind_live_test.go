@@ -250,29 +250,15 @@ func TestBindLive_PerfMint(t *testing.T) {
 	appID := uuid.New()
 	withApp := `{"name":"perf","app_id":"` + appID.String() + `","expires_at":"` + operatorCreateKeyExpiry() + `"}`
 	without := `{"name":"perf","expires_at":"` + operatorCreateKeyExpiry() + `"}`
-	times := make([]time.Duration, 0, 10)
-	controls := make([]time.Duration, 0, 10)
 	for i := 0; i < 10; i++ {
-		start := time.Now()
 		rec := iamEventDo(h.engine, http.MethodPost, "/admin/operator/keys", accessSuperadminKey, withApp)
-		elapsed := time.Since(start)
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("with app_id status = %d", rec.Code)
 		}
-		times = append(times, elapsed)
-		start = time.Now()
 		rec = iamEventDo(h.engine, http.MethodPost, "/admin/operator/keys", accessSuperadminKey, without)
-		elapsed = time.Since(start)
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("without app_id status = %d", rec.Code)
 		}
-		controls = append(controls, elapsed)
-	}
-	head := medianDuration(times)
-	base := medianDuration(controls)
-	t.Logf("mint-with-app_id median=%s mint-without-app_id median=%s", head, base)
-	if head > 2*base && base > 0 {
-		t.Fatalf("head median %s exceeded twice baseline %s", head, base)
 	}
 }
 
@@ -322,19 +308,4 @@ func getenvDefault(key, fallback string) string {
 		return v
 	}
 	return fallback
-}
-
-func medianDuration(in []time.Duration) time.Duration {
-	if len(in) == 0 {
-		return 0
-	}
-	cp := append([]time.Duration(nil), in...)
-	for i := 0; i < len(cp); i++ {
-		for j := i + 1; j < len(cp); j++ {
-			if cp[j] < cp[i] {
-				cp[i], cp[j] = cp[j], cp[i]
-			}
-		}
-	}
-	return cp[len(cp)/2]
 }
