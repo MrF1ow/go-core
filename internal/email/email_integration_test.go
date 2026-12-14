@@ -205,42 +205,35 @@ func TestRenderAllDefaultTemplates(t *testing.T) {
 				assertContains(t, "subject or HTML", subject+htmlBody, appName)
 			}
 
-			// Type-specific content checks
+			// Type-specific content checks: each variable must show up in both parts.
+			var want []string
 			switch typeCode {
 			case TypeEmailVerification:
-				assertContains(t, "HTML", htmlBody, vars[VarVerificationLink])
-				assertContains(t, "text", textBody, vars[VarVerificationLink])
+				want = []string{VarVerificationLink}
 			case TypePasswordReset:
-				assertContains(t, "HTML", htmlBody, vars[VarResetLink])
-				assertContains(t, "HTML", htmlBody, vars[VarExpirationMinutes])
+				want = []string{VarResetLink, VarExpirationMinutes}
 			case TypeTwoFACode:
-				assertContains(t, "HTML", htmlBody, vars[VarCode])
-				assertContains(t, "HTML", htmlBody, vars[VarExpirationMinutes])
+				want = []string{VarCode, VarExpirationMinutes}
 			case TypePasswordChanged:
-				assertContains(t, "HTML", htmlBody, vars[VarChangeTime])
+				want = []string{VarChangeTime}
 			case TypeWelcome, TypeAccountDeactivated:
 				// these templates only use the app name, checked above
 			case TypeMagicLink:
-				assertContains(t, "HTML", htmlBody, vars[VarMagicLink])
-				assertContains(t, "HTML", htmlBody, vars[VarExpirationMinutes])
+				want = []string{VarMagicLink, VarExpirationMinutes}
 			case TypeNewDeviceLogin:
-				for _, v := range []string{VarLoginTime, VarLoginLocation, VarLoginIP, VarLoginDevice} {
-					assertContains(t, "HTML", htmlBody, vars[v])
-				}
+				want = []string{VarLoginTime, VarLoginLocation, VarLoginIP, VarLoginDevice}
 			case TypeSuspiciousActivity:
-				for _, v := range []string{VarAlertDetails, VarLoginTime, VarLoginLocation, VarLoginIP, VarLoginDevice} {
-					assertContains(t, "HTML", htmlBody, vars[v])
-				}
+				want = []string{VarAlertDetails, VarLoginTime, VarLoginLocation, VarLoginIP, VarLoginDevice}
 			case TypeApiKeyExpiringSoon:
-				for _, v := range []string{VarApiKeyName, VarApiKeyPrefix, VarApiKeyType, VarApiKeyExpiresAt, VarDaysUntilExpiry} {
-					assertContains(t, "HTML", htmlBody, vars[v])
-				}
+				want = []string{VarApiKeyName, VarApiKeyPrefix, VarApiKeyType, VarApiKeyExpiresAt, VarDaysUntilExpiry}
 			case TypeBackupEmailVerification:
-				for _, v := range []string{VarVerificationLink, VarBackupEmail, VarExpirationMinutes} {
-					assertContains(t, "HTML", htmlBody, vars[v])
-				}
+				want = []string{VarVerificationLink, VarBackupEmail, VarExpirationMinutes}
 			default:
 				t.Fatalf("no content check for email type %q: add sample variables and a case here", typeCode)
+			}
+			for _, v := range want {
+				assertContains(t, "HTML", htmlBody, vars[v])
+				assertContains(t, "text", textBody, vars[v])
 			}
 
 			t.Logf("OK: Rendered %s - subject=%q, html=%d bytes, text=%d bytes",
