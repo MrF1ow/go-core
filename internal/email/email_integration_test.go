@@ -2,6 +2,7 @@ package email
 
 import (
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/MrF1ow/go-core/pkg/models"
@@ -41,14 +42,14 @@ func sampleVariables() map[string]map[string]string {
 		},
 		TypePasswordReset: {
 			VarResetLink:         "https://example.com/reset-password?token=reset-xyz789",
-			VarExpirationMinutes: "60",
+			VarExpirationMinutes: "47",
 			VarAppName:           "Integration Test App",
 			VarUserEmail:         "testuser@example.com",
 			VarUserName:          "Test User",
 		},
 		TypeTwoFACode: {
 			VarCode:              "847293",
-			VarExpirationMinutes: "5",
+			VarExpirationMinutes: "17",
 			VarAppName:           "Integration Test App",
 			VarUserEmail:         "testuser@example.com",
 			VarUserName:          "Test User",
@@ -95,9 +96,9 @@ func sampleVariables() map[string]map[string]string {
 		TypeApiKeyExpiringSoon: {
 			VarApiKeyName:      "ci-deploy-key",
 			VarApiKeyPrefix:    "ak_a1b2c3",
-			VarApiKeyType:      "admin",
+			VarApiKeyType:      "admin-scope",
 			VarApiKeyExpiresAt: "2026-03-01 00:00:00 UTC",
-			VarDaysUntilExpiry: "7",
+			VarDaysUntilExpiry: "37",
 			VarAppName:         "Integration Test App",
 		},
 		TypeBackupEmailVerification: {
@@ -234,6 +235,29 @@ func TestRenderAllDefaultTemplates(t *testing.T) {
 			for _, v := range want {
 				assertContains(t, "HTML", htmlBody, vars[v])
 				assertContains(t, "text", textBody, vars[v])
+
+				// The sample value must come from the variable alone. If it also appears
+				// with the variable removed, the check above cannot fail when the template
+				// drops it, so the value needs to be more distinctive.
+				without := make(map[string]string, len(vars))
+				for k, val := range vars {
+					if k != v {
+						without[k] = val
+					}
+				}
+				_, htmlWithout, textWithout, err := renderer.RenderTemplate(tmpl, without)
+				if err != nil {
+					t.Fatalf("RenderTemplate without %q failed: %v", v, err)
+				}
+				for part, body := range map[string]string{"HTML": htmlWithout, "text": textWithout} {
+					if strings.Contains(body, vars[v]) {
+						t.Errorf("sample value %q for %s also appears in the %s body without the variable: use a more distinctive value", vars[v], v, part)
+					}
+				}
+			}
+			if typeCode == TypeApiKeyExpiringSoon {
+				assertContains(t, "subject", subject, vars[VarApiKeyName])
+				assertContains(t, "subject", subject, vars[VarDaysUntilExpiry])
 			}
 
 			t.Logf("OK: Rendered %s - subject=%q, html=%d bytes, text=%d bytes",
