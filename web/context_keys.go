@@ -49,7 +49,7 @@ const (
 	// ApiKeyScopesKey is the Gin context key for the scopes granted by the validated API key.
 	// Value is []string; set by AppApiKeyMiddleware after successful validation.
 	// Admin JSON auth does not set this. Operator grants live on OperatorPrincipalKey.
-	ApiKeyScopesKey = "api_key_scopes" // #nosec G101 -- context key string, not a credential
+	ApiKeyScopesKey = "api_key_scopes" // #nosec G101 -- Gin context key. The const name matches gosec's apiKey pattern; the value is not a credential.
 
 	// OperatorPrincipalKey holds *operator.Principal after AdminAuthMiddleware.
 	OperatorPrincipalKey = "operator_principal"
@@ -80,7 +80,7 @@ type SessionValidator interface {
 // Uses http.SetCookie directly to set SameSite=Strict (not supported by Gin's c.SetCookie).
 // basePath scopes the cookie to the admin GUI prefix (e.g. "/gui").
 func SetSessionCookie(c *gin.Context, sessionID string, maxAge int, basePath string) {
-	http.SetCookie(c.Writer, &http.Cookie{ // #nosec G124 -- Secure is set dynamically via IsSecureCookie(c); HttpOnly and SameSite=Strict are always set
+	http.SetCookie(c.Writer, &http.Cookie{ // #nosec G124 -- Secure follows the request (HTTPS or X-Forwarded-Proto) so an HTTP localhost session cookie is still stored. HttpOnly is true and SameSite is Strict. G124 accepts the cookie only when Secure is the constant true.
 		Name:     AdminSessionCookie,
 		Value:    sessionID,
 		Path:     basePath,
@@ -94,7 +94,7 @@ func SetSessionCookie(c *gin.Context, sessionID string, maxAge int, basePath str
 // ClearSessionCookie removes the admin session cookie.
 // basePath must match the path used when the cookie was set.
 func ClearSessionCookie(c *gin.Context, basePath string) {
-	http.SetCookie(c.Writer, &http.Cookie{ // #nosec G124 -- Secure is set dynamically via IsSecureCookie(c); HttpOnly and SameSite=Strict are always set
+	http.SetCookie(c.Writer, &http.Cookie{ // #nosec G124 -- Secure follows the request (HTTPS or X-Forwarded-Proto) so an HTTP localhost session cookie is still cleared. HttpOnly is true and SameSite is Strict. G124 accepts the cookie only when Secure is the constant true.
 		Name:     AdminSessionCookie,
 		Value:    "",
 		Path:     basePath,

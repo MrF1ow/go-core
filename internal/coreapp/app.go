@@ -8,9 +8,11 @@ package coreapp
 import (
 	"context"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -1153,11 +1155,31 @@ func isRemoteAssetURL(s string) bool {
 }
 
 func readBrandingFile(path string) ([]byte, string, error) {
-	data, err := os.ReadFile(path) // #nosec G304 -- path is AdminBrandingConfig LogoURL/FaviconURL, validated by validateBrandingFile at app.New.
+	// Open first, then stat that descriptor. A path that names /dev/zero is not a
+	// regular file; reading it would block. Stat-then-ReadFile would still lose
+	// a swap between the two calls.
+	cleaned := filepath.Clean(path)
+	f, err := os.Open(cleaned)
 	if err != nil {
 		return nil, "", err
 	}
-	lower := strings.ToLower(path)
+	defer func() {
+		if cerr := f.Close(); cerr != nil {
+			log.Printf("close branding file %s: %v", cleaned, cerr)
+		}
+	}()
+	info, err := f.Stat()
+	if err != nil {
+		return nil, "", err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, "", fmt.Errorf("branding file %s is not a regular file", cleaned)
+	}
+	data, err := io.ReadAll(f)
+	if err != nil {
+		return nil, "", err
+	}
+	lower := strings.ToLower(cleaned)
 	switch {
 	case strings.HasSuffix(lower, ".svg"):
 		return data, "image/svg+xml", nil

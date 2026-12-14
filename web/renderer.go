@@ -3,6 +3,7 @@
 package web
 
 import (
+	"bytes"
 	"embed"
 	"encoding/json"
 	"fmt"
@@ -146,7 +147,7 @@ func (r *Renderer) applyBranding(data interface{}) interface{} {
 		td.BorderRadius = r.branding.BorderRadius
 		td.SidebarColor = r.branding.SidebarColor
 		td.SidebarTextColor = r.branding.SidebarTextColor
-		td.CustomCSS = template.CSS(r.branding.CustomCSS) // #nosec G203 -- validated in validateBranding before SetBranding.
+		td.CustomCSS = brandingCSS(r.branding.CustomCSS)
 		td.FaviconURL = r.branding.FaviconURL
 	}
 
@@ -183,12 +184,31 @@ func mapValueEmpty(m map[string]any, key string) bool {
 	}
 }
 
+func brandingCSS(css string) template.CSS {
+	return template.CSS(css) // #nosec G203 -- CustomCSS is written into a style element, so ">" must not become "&gt;". validateBranding rejects "</style", "<script", and "javascript:" before SetBranding.
+}
+
+func pngDataURI(s string) bool {
+	const prefix = "data:image/png;base64,"
+	if !strings.HasPrefix(s, prefix) {
+		return false
+	}
+	for _, c := range s[len(prefix):] {
+		switch {
+		case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9', c == '+', c == '/', c == '=':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 func (r *Renderer) fillMapBranding(m map[string]any) {
 	if mapValueEmpty(m, "FaviconURL") {
 		m["FaviconURL"] = r.branding.FaviconURL
 	}
 	if mapValueEmpty(m, "CustomCSS") {
-		m["CustomCSS"] = template.CSS(r.branding.CustomCSS) // #nosec G203 -- validated in validateBranding before SetBranding.
+		m["CustomCSS"] = brandingCSS(r.branding.CustomCSS)
 	}
 	if mapValueEmpty(m, "PrimaryColor") {
 		m["PrimaryColor"] = r.branding.PrimaryColor
@@ -301,14 +321,11 @@ func (r *Renderer) defaultFuncMap() template.FuncMap {
 		"lower": strings.ToLower,
 		"title": cases.Title(language.English).String,
 
-		// HTML safety — use sparingly and only with trusted content
-		"safeHTML": func(s string) template.HTML {
-			return template.HTML(s) // #nosec G203 -- Intentional: used only with server-controlled trusted content.
-		},
-
-		// URL safety — use for trusted data URIs (e.g. base64 inline images)
 		"safeURL": func(s string) template.URL {
-			return template.URL(s) // #nosec G203 -- Intentional: used only with server-controlled trusted data URIs.
+			if !pngDataURI(s) {
+				return ""
+			}
+			return template.URL(s) // #nosec G203 -- pngDataURI allows only data:image/png;base64 with a standard base64 payload. html/template strips data: URLs unless the value is template.URL.
 		},
 
 		// Comparison helpers for templates
@@ -366,13 +383,14 @@ func (r *Renderer) defaultFuncMap() template.FuncMap {
 			return string(runes[:n]) + "…"
 		},
 
-		// toJSON marshals a value to a JSON string for use in inline <script> blocks.
 		"toJSON": func(v interface{}) template.JS {
 			b, err := json.Marshal(v)
 			if err != nil {
-				return template.JS("null")
+				return "null"
 			}
-			return template.JS(b) // #nosec G203 -- JSON-encoded server data only.
+			var buf bytes.Buffer
+			json.HTMLEscape(&buf, b)
+			return template.JS(buf.String()) // #nosec G203 -- buf is json.Marshal output after json.HTMLEscape. template.JS is required so the script context does not quote the JSON.
 		},
 	}
 }
