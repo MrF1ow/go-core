@@ -54,15 +54,18 @@ const (
 	bfDefaultCaptchaThreshold = "3"
 )
 
-// captchaFormEnabled is what the "Enable CAPTCHA" box shows for an app. With no CAPTCHA
-// override it starts checked, so entering keys turns CAPTCHA on. With one, it shows what
-// login resolves (bruteforce.ResolveConfig), so the form never claims CAPTCHA is on while
-// login has it off.
+// captchaFormEnabled is what the "Enable CAPTCHA" box shows for an app: the stored flag,
+// checked when none is stored. It is not the login-time result, so saving the form keeps
+// the admin's choice even while a key is still missing; captchaOffAtLogin reports that.
 func captchaFormEnabled(app *models.Application) bool {
-	if app.BfCaptchaEnabled == nil && app.BfCaptchaSiteKey == nil && app.BfCaptchaSecretKey == nil && app.BfCaptchaThreshold == nil {
-		return true
-	}
-	return bruteforce.ResolveConfig(app).CaptchaEnabled
+	return app.BfCaptchaEnabled == nil || *app.BfCaptchaEnabled
+}
+
+// captchaOffAtLogin reports an app that has a CAPTCHA override but still gets no CAPTCHA at
+// login (a key is missing, or it is switched off), so the form can say so.
+func captchaOffAtLogin(app *models.Application) bool {
+	hasOverride := app.BfCaptchaEnabled != nil || app.BfCaptchaSiteKey != nil || app.BfCaptchaSecretKey != nil || app.BfCaptchaThreshold != nil
+	return hasOverride && !bruteforce.ResolveConfig(app).CaptchaEnabled
 }
 
 // GUIHandler serves HTML pages for the Admin GUI.
@@ -792,22 +795,23 @@ func (h *GUIHandler) AppEditForm(c *gin.Context) {
 		Tenants              []models.Tenant
 		IsEdit               bool
 		// Brute-force overrides
-		BfLockoutOverride  bool
-		BfLockoutEnabled   bool
-		BfLockoutThreshold string
-		BfLockoutDurations string
-		BfLockoutWindow    string
-		BfLockoutTierTTL   string
-		BfDelayOverride    bool
-		BfDelayEnabled     bool
-		BfDelayStartAfter  string
-		BfDelayMaxSeconds  string
-		BfDelayTierTTL     string
-		BfCaptchaOverride  bool
-		BfCaptchaEnabled   bool
-		BfCaptchaSiteKey   string
-		BfCaptchaThreshold string
-		BfCaptchaHasSecret bool
+		BfLockoutOverride   bool
+		BfLockoutEnabled    bool
+		BfLockoutThreshold  string
+		BfLockoutDurations  string
+		BfLockoutWindow     string
+		BfLockoutTierTTL    string
+		BfDelayOverride     bool
+		BfDelayEnabled      bool
+		BfDelayStartAfter   string
+		BfDelayMaxSeconds   string
+		BfDelayTierTTL      string
+		BfCaptchaOverride   bool
+		BfCaptchaEnabled    bool
+		BfCaptchaOffAtLogin bool
+		BfCaptchaSiteKey    string
+		BfCaptchaThreshold  string
+		BfCaptchaHasSecret  bool
 		// Login Page Branding
 		LoginLogoURL        string
 		LoginPrimaryColor   string
@@ -883,6 +887,7 @@ func (h *GUIHandler) AppEditForm(c *gin.Context) {
 	fd.BfDelayMaxSeconds = bfDefaultDelayMaxSeconds
 	fd.BfDelayTierTTL = bfDefaultDelayTierTTL
 	fd.BfCaptchaEnabled = captchaFormEnabled(app)
+	fd.BfCaptchaOffAtLogin = captchaOffAtLogin(app)
 	fd.BfCaptchaThreshold = bfDefaultCaptchaThreshold
 
 	// Override with saved per-app values where non-nil

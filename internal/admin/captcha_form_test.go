@@ -15,18 +15,39 @@ func TestCaptchaFormEnabled(t *testing.T) {
 		want bool
 	}{
 		{"no override: box starts checked so entering keys turns it on", &models.Application{}, true},
-		{"enabled but no secret: shows what login does (off)", &models.Application{
-			BfCaptchaEnabled: ptr(true), BfCaptchaSiteKey: ptr("site")}, false},
-		{"both keys, enabled unset: on", &models.Application{
-			BfCaptchaSiteKey: ptr("site"), BfCaptchaSecretKey: ptr("secret")}, true},
-		{"both keys, explicitly off: off", &models.Application{
+		{"stored true without keys keeps the box checked, so saving keeps true", &models.Application{
+			BfCaptchaEnabled: ptr(true), BfCaptchaSiteKey: ptr("site")}, true},
+		{"threshold-only override keeps the box checked", &models.Application{BfCaptchaThreshold: ptr(5)}, true},
+		{"explicitly off stays off", &models.Application{
 			BfCaptchaEnabled: ptr(false), BfCaptchaSiteKey: ptr("site"), BfCaptchaSecretKey: ptr("secret")}, false},
-		{"threshold-only override without keys: off", &models.Application{BfCaptchaThreshold: ptr(5)}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := captchaFormEnabled(tc.app); got != tc.want {
 				t.Errorf("captchaFormEnabled = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestCaptchaOffAtLogin(t *testing.T) {
+	cases := []struct {
+		name string
+		app  *models.Application
+		want bool
+	}{
+		{"no override: nothing to warn about", &models.Application{}, false},
+		{"enabled but no secret: login has it off", &models.Application{
+			BfCaptchaEnabled: ptr(true), BfCaptchaSiteKey: ptr("site")}, true},
+		{"both keys: on at login", &models.Application{
+			BfCaptchaSiteKey: ptr("site"), BfCaptchaSecretKey: ptr("secret")}, false},
+		{"both keys but switched off: off at login", &models.Application{
+			BfCaptchaEnabled: ptr(false), BfCaptchaSiteKey: ptr("site"), BfCaptchaSecretKey: ptr("secret")}, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := captchaOffAtLogin(tc.app); got != tc.want {
+				t.Errorf("captchaOffAtLogin = %v, want %v", got, tc.want)
 			}
 		})
 	}
