@@ -66,3 +66,26 @@ func TestRefreshTokenIgnoresInjectedDefaultApp(t *testing.T) {
 		t.Fatalf("got 403 although the client sent no X-App-ID (%s)", w.Body.String())
 	}
 }
+
+func TestRefreshLogAppIDPrefersTokenApp(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	injected := uuid.MustParse("00000000-0000-0000-0000-000000000001")
+	tokenApp := uuid.MustParse("22222222-2222-2222-2222-222222222222")
+
+	newCtx := func() *gin.Context {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Set("app_id", injected)
+		return c
+	}
+
+	if got, ok := refreshLogAppID(newCtx(), tokenApp.String()); !ok || got != tokenApp {
+		t.Errorf("token app: got %v, %v; want %v", got, ok, tokenApp)
+	}
+	if got, ok := refreshLogAppID(newCtx(), ""); !ok || got != injected {
+		t.Errorf("no token app: got %v, %v; want context app %v", got, ok, injected)
+	}
+	empty, _ := gin.CreateTestContext(httptest.NewRecorder())
+	if _, ok := refreshLogAppID(empty, ""); ok {
+		t.Error("no token app and no context app: want ok=false")
+	}
+}

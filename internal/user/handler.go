@@ -451,7 +451,9 @@ func (h *Handler) RefreshToken(c *gin.Context) {
 	// Fail-open: if parsing fails or the app can't be loaded, fall through with zero TTLs
 	// (which causes jwt.Generate* to use the global defaults).
 	var accessTTL, refreshTTL time.Duration
+	var tokenAppID string
 	if claims, parseErr := jwt.ParseToken(req.RefreshToken); parseErr == nil && claims.AppID != "" {
+		tokenAppID = claims.AppID
 		// The request's app (X-App-ID) must be the app the token was issued for.
 		sentApp := c.GetHeader("X-App-ID") != "" || c.Query("app_id") != ""
 		if v, ok := c.Get("app_id"); ok && sentApp {
@@ -475,9 +477,8 @@ func (h *Handler) RefreshToken(c *gin.Context) {
 	ipAddress, userAgent := util.GetClientInfo(c)
 	userUUID, parseErr := uuid.Parse(userID)
 	if parseErr == nil {
-		appIDVal, appIDExists := c.Get("app_id")
-		if appIDExists {
-			log.LogTokenRefresh(appIDVal.(uuid.UUID), userUUID, ipAddress, userAgent)
+		if logAppID, ok := refreshLogAppID(c, tokenAppID); ok {
+			log.LogTokenRefresh(logAppID, userUUID, ipAddress, userAgent)
 		}
 	}
 
@@ -485,6 +486,20 @@ func (h *Handler) RefreshToken(c *gin.Context) {
 		"access_token":  newAccessToken,
 		"refresh_token": newRefreshToken,
 	})
+}
+
+// refreshLogAppID picks the app a token refresh is logged under: the app of the refresh
+// token, because with no X-App-ID the request context only holds the injected default app.
+// It falls back to the context app when the token carried no usable app.
+func refreshLogAppID(c *gin.Context, tokenAppID string) (uuid.UUID, bool) {
+	if id, err := uuid.Parse(tokenAppID); err == nil {
+		return id, true
+	}
+	if v, ok := c.Get("app_id"); ok {
+		id, ok := v.(uuid.UUID)
+		return id, ok
+	}
+	return uuid.Nil, false
 }
 
 // @Summary Request password reset
