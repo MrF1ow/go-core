@@ -45,6 +45,7 @@ func deliveryErrorMessage(err error) string {
 // address of our own is reached over loopback and can skip the host firewall, so it is not
 // a valid destination either. If the interfaces cannot be listed it fails closed.
 func isOwnAddress(ip netip.Addr) bool {
+	ip = ip.WithZone("")
 	addrs, err := net.InterfaceAddrs()
 	if err != nil {
 		log.Printf("[webhook] listing interface addresses failed, refusing delivery: %v", err)
@@ -84,6 +85,10 @@ func validateEndpointURL(raw string) error {
 		return errors.New("webhook URL must not point to localhost")
 	}
 	if ip, err := netip.ParseAddr(host); err == nil {
+		if ip.Zone() != "" {
+			// Linux ignores the scope id on a global address, so a zone only serves to dodge checks.
+			return errors.New("webhook URL must not contain an IPv6 zone")
+		}
 		if !isPublicIP(ip) {
 			return errors.New("webhook URL must not point to a loopback, private or link-local address")
 		}
@@ -106,7 +111,8 @@ var deliveryClient = &http.Client{
 					log.Printf("[webhook] refusing delivery to unparsable address %q: %v", address, err)
 					return errBlockedDestination
 				}
-				if !isPublicIP(ap.Addr()) || isOwnAddress(ap.Addr()) {
+				addr := ap.Addr().WithZone("")
+				if ap.Addr().Zone() != "" || !isPublicIP(addr) || isOwnAddress(addr) {
 					log.Printf("[webhook] refusing delivery to non-public address %s", ap.Addr())
 					return errBlockedDestination
 				}

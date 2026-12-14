@@ -40,6 +40,7 @@ func TestRegisterEndpointRejectsUnsafeURLs(t *testing.T) {
 		"octal ipv4":        "https://0177.0.0.1/hook",
 		"short ipv4":        "https://127.1/hook",
 		"zero":              "https://0/hook",
+		"global v6 w/ zone": "https://[2001:4860:4860::8888%25lo]/hook",
 	}
 	for name, u := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -130,6 +131,17 @@ func TestIsOwnAddress(t *testing.T) {
 	if checked == 0 {
 		t.Skip("no interface addresses to check")
 	}
+	// A zone must not hide an own address from the comparison.
+	for _, a := range addrs {
+		if ipNet, ok := a.(*net.IPNet); ok {
+			if ip, ok := netip.AddrFromSlice(ipNet.IP); ok && ip.Is6() && !ip.Is4In6() {
+				if !isOwnAddress(ip.WithZone("lo")) {
+					t.Errorf("isOwnAddress(%s%%lo) = false", ip)
+				}
+				break
+			}
+		}
+	}
 	// 192.0.2.0/24 is TEST-NET-1 and is never assigned to a real interface.
 	if isOwnAddress(netip.MustParseAddr("192.0.2.1")) {
 		t.Error("isOwnAddress(192.0.2.1) = true, want false")
@@ -165,18 +177,21 @@ func TestDeliveryClientRefusesOwnGlobalAddress(t *testing.T) {
 		defer srv.Close()
 
 		port := ln.Addr().(*net.TCPAddr).Port
-		u := "http://" + net.JoinHostPort(ip.String(), strconv.Itoa(port)) + "/"
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, u, nil)
-		if err != nil {
-			t.Fatalf("build request: %v", err)
-		}
-		resp, err := deliveryClient.Do(req)
-		if err == nil {
-			_ = resp.Body.Close()
-			t.Fatalf("deliveryClient reached this host through its own global address %s", ip)
-		}
-		if !errors.Is(err, errBlockedDestination) {
-			t.Errorf("error %v is not errBlockedDestination", err)
+		// A zone on a global address is ignored by Linux and must not dodge the check.
+		for _, host := range []string{ip.String(), ip.String() + "%25lo", ip.String() + "%251"} {
+			u := "http://" + net.JoinHostPort(host, strconv.Itoa(port)) + "/"
+			req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, u, nil)
+			if err != nil {
+				t.Fatalf("build request: %v", err)
+			}
+			resp, err := deliveryClient.Do(req)
+			if err == nil {
+				_ = resp.Body.Close()
+				t.Fatalf("deliveryClient reached this host through its own global address %s", host)
+			}
+			if !errors.Is(err, errBlockedDestination) {
+				t.Errorf("%s: error %v is not errBlockedDestination", host, err)
+			}
 		}
 		return
 	}
