@@ -18,11 +18,7 @@ import (
 // Run with:
 //   go test -v ./internal/email/...
 //
-// For tests against a real SMTP server, set these environment variables:
-//   SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD,
-//   SMTP_FROM_ADDRESS, TEST_EMAIL
-//
-// Without SMTP config, emails are logged to stdout (dev mode).
+// No SMTP is configured here, so emails are logged to stdout (dev mode).
 // =============================================================================
 
 // sampleAppID is a fake UUID used for testing (no DB lookup needed).
@@ -72,6 +68,44 @@ func sampleVariables() map[string]map[string]string {
 			VarAppName:    "Integration Test App",
 			VarUserEmail:  "testuser@example.com",
 			VarUserName:   "Test User",
+		},
+		TypeMagicLink: {
+			VarMagicLink:         "https://example.com/magic?token=magic-123",
+			VarExpirationMinutes: "15",
+			VarAppName:           "Integration Test App",
+			VarUserEmail:         "testuser@example.com",
+		},
+		TypeNewDeviceLogin: {
+			VarLoginTime:     "2026-02-25 14:30:00 UTC",
+			VarLoginLocation: "Berlin, Germany",
+			VarLoginIP:       "203.0.113.7",
+			VarLoginDevice:   "Firefox on Linux",
+			VarAppName:       "Integration Test App",
+			VarUserEmail:     "testuser@example.com",
+		},
+		TypeSuspiciousActivity: {
+			VarAlertDetails:  "Five failed logins in one minute",
+			VarLoginTime:     "2026-02-25 14:30:00 UTC",
+			VarLoginLocation: "Berlin, Germany",
+			VarLoginIP:       "203.0.113.7",
+			VarLoginDevice:   "Firefox on Linux",
+			VarAppName:       "Integration Test App",
+			VarUserEmail:     "testuser@example.com",
+		},
+		TypeApiKeyExpiringSoon: {
+			VarApiKeyName:      "ci-deploy-key",
+			VarApiKeyPrefix:    "ak_a1b2c3",
+			VarApiKeyType:      "admin",
+			VarApiKeyExpiresAt: "2026-03-01 00:00:00 UTC",
+			VarDaysUntilExpiry: "7",
+			VarAppName:         "Integration Test App",
+		},
+		TypeBackupEmailVerification: {
+			VarVerificationLink:  "https://example.com/verify-backup?token=backup-123",
+			VarBackupEmail:       "backup@example.com",
+			VarExpirationMinutes: "30",
+			VarAppName:           "Integration Test App",
+			VarUserEmail:         "testuser@example.com",
 		},
 	}
 }
@@ -184,6 +218,29 @@ func TestRenderAllDefaultTemplates(t *testing.T) {
 				assertContains(t, "HTML", htmlBody, vars[VarExpirationMinutes])
 			case TypePasswordChanged:
 				assertContains(t, "HTML", htmlBody, vars[VarChangeTime])
+			case TypeWelcome, TypeAccountDeactivated:
+				// these templates only use the app name, checked above
+			case TypeMagicLink:
+				assertContains(t, "HTML", htmlBody, vars[VarMagicLink])
+				assertContains(t, "HTML", htmlBody, vars[VarExpirationMinutes])
+			case TypeNewDeviceLogin:
+				for _, v := range []string{VarLoginTime, VarLoginLocation, VarLoginIP, VarLoginDevice} {
+					assertContains(t, "HTML", htmlBody, vars[v])
+				}
+			case TypeSuspiciousActivity:
+				for _, v := range []string{VarAlertDetails, VarLoginTime, VarLoginLocation, VarLoginIP, VarLoginDevice} {
+					assertContains(t, "HTML", htmlBody, vars[v])
+				}
+			case TypeApiKeyExpiringSoon:
+				for _, v := range []string{VarApiKeyName, VarApiKeyPrefix, VarApiKeyType, VarApiKeyExpiresAt, VarDaysUntilExpiry} {
+					assertContains(t, "HTML", htmlBody, vars[v])
+				}
+			case TypeBackupEmailVerification:
+				for _, v := range []string{VarVerificationLink, VarBackupEmail, VarExpirationMinutes} {
+					assertContains(t, "HTML", htmlBody, vars[v])
+				}
+			default:
+				t.Fatalf("no content check for email type %q: add sample variables and a case here", typeCode)
 			}
 
 			t.Logf("OK: Rendered %s - subject=%q, html=%d bytes, text=%d bytes",
