@@ -455,7 +455,7 @@ func (h *Handler) VerifyLogin(c *gin.Context) {
 				}
 				if plainToken, tdErr := h.Service.CreateTrustedDevice(appID, userUUIDForDevice, deviceName, userAgent, ipAddress, maxDays); tdErr == nil {
 					secureCookie, sameSite := h.trustedDeviceCookieAttrs()
-					http.SetCookie(c.Writer, &http.Cookie{ // #nosec G124 -- Secure is set dynamically via trustedDeviceCookieAttrs(); HttpOnly is always true
+					http.SetCookie(c.Writer, &http.Cookie{ // #nosec G124 -- SameSite defaults to None, which cross-site trusted-device cookies need, and G124 only accepts Lax or Strict. Secure is true for SameSite=None and in release mode; it is false for lax or strict outside release mode so localhost HTTP can store the cookie. HttpOnly is true.
 						Name:     "trusted_device",
 						Value:    plainToken,
 						Path:     "/",

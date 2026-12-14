@@ -210,6 +210,29 @@ func validTestConfig() Config {
 	return cfg
 }
 
+func TestValidateBrandingFile_RegularAndDevice(t *testing.T) {
+	dir := t.TempDir()
+	logo := filepath.Join(dir, "logo.svg")
+	if err := os.WriteFile(logo, []byte("<svg></svg>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateBrandingFile("LogoURL", logo+"/./"); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateBrandingFile("LogoURL", dir); err == nil || !strings.Contains(err.Error(), "not a regular file") {
+		t.Fatalf("directory: %v", err)
+	}
+}
+
+func TestValidateBrandingFile_RejectsDevice(t *testing.T) {
+	if _, err := os.Stat("/dev/zero"); err != nil {
+		t.Skip("/dev/zero not available")
+	}
+	if err := validateBrandingFile("LogoURL", "/dev/zero"); err == nil || !strings.Contains(err.Error(), "not a regular file") {
+		t.Fatalf("device: %v", err)
+	}
+}
+
 func assertValidationError(t *testing.T, cfg Config, want string) {
 	t.Helper()
 	err := ValidateConfig(cfg)

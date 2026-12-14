@@ -19,6 +19,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/github"
 	"golang.org/x/oauth2/google"
 )
 
@@ -145,7 +146,7 @@ func (h *Handler) getFacebookConfig(appID string) (*oauth2.Config, error) {
 		ClientID:     config.ClientID,
 		ClientSecret: config.ClientSecret,
 		Scopes:       []string{"email", "public_profile"},
-		// #nosec G101 -- These are public OAuth endpoint URLs, not credentials
+		// #nosec G101 -- TokenURL is Facebook's public OAuth token endpoint, pinned to Graph API v18.0. It is a URL, not a credential. golang.org/x/oauth2/facebook is v3.2 and endpoints.Facebook is v22.0, so neither can replace this URL.
 		Endpoint: oauth2.Endpoint{
 			AuthURL:  "https://www.facebook.com/v18.0/dialog/oauth",
 			TokenURL: "https://graph.facebook.com/v18.0/oauth/access_token",
@@ -166,11 +167,7 @@ func (h *Handler) getGithubConfig(appID string) (*oauth2.Config, error) {
 		ClientID:     config.ClientID,
 		ClientSecret: config.ClientSecret,
 		Scopes:       []string{"user:email"},
-		// #nosec G101 -- These are public OAuth endpoint URLs, not credentials
-		Endpoint: oauth2.Endpoint{
-			AuthURL:  "https://github.com/login/oauth/authorize",
-			TokenURL: "https://github.com/login/oauth/access_token",
-		},
+		Endpoint:     github.Endpoint,
 	}, nil
 }
 

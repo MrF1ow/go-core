@@ -137,3 +137,31 @@ func TestLogLoginFailed_SkipsNilUserID(t *testing.T) {
 		t.Fatalf("Expected 0 entries for nil userID, got %d", len(entries))
 	}
 }
+
+func TestDropSampled(t *testing.T) {
+	cases := []struct {
+		rate, rnd float64
+		drop      bool
+	}{
+		{rate: 1, rnd: 0.99, drop: false},
+		{rate: 1.5, rnd: 0.99, drop: false},
+		{rate: 0, rnd: 0, drop: false},
+		{rate: 0, rnd: 0.1, drop: true},
+		{rate: 0.5, rnd: 0.5, drop: false},
+		{rate: 0.5, rnd: 0.5 + 1e-12, drop: true},
+	}
+	for _, tc := range cases {
+		if got := dropSampled(tc.rate, tc.rnd); got != tc.drop {
+			t.Fatalf("dropSampled(%v, %v) = %v, want %v", tc.rate, tc.rnd, got, tc.drop)
+		}
+	}
+}
+
+func TestSamplingUnitInRange(t *testing.T) {
+	for i := 0; i < 32; i++ {
+		n := samplingUnit()
+		if n < 0 || n >= 1 {
+			t.Fatalf("samplingUnit() = %v, want [0, 1)", n)
+		}
+	}
+}
