@@ -45,7 +45,10 @@ func AuthMiddleware() gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
 			return
 		}
-		if v, ok := c.Get(AppIDKey); ok {
+		// Only an app the client actually sent counts; the single-tenant default that
+		// AppIDMiddleware injects when no header is present is overwritten below.
+		sentApp := c.GetHeader(HeaderAppID) != "" || c.Query("app_id") != ""
+		if v, ok := c.Get(AppIDKey); ok && sentApp {
 			if requestAppID, ok := v.(uuid.UUID); !ok || requestAppID != tokenAppID {
 				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "X-App-ID does not match the token's application"})
 				return

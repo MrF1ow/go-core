@@ -2,6 +2,7 @@ package user
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/MrF1ow/go-core/internal/bruteforce"
@@ -451,6 +452,14 @@ func (h *Handler) RefreshToken(c *gin.Context) {
 	// (which causes jwt.Generate* to use the global defaults).
 	var accessTTL, refreshTTL time.Duration
 	if claims, parseErr := jwt.ParseToken(req.RefreshToken); parseErr == nil && claims.AppID != "" {
+		// The request's app (X-App-ID) must be the app the token was issued for.
+		sentApp := c.GetHeader("X-App-ID") != "" || c.Query("app_id") != ""
+		if v, ok := c.Get("app_id"); ok && sentApp {
+			if requestAppID, ok := v.(uuid.UUID); !ok || requestAppID.String() != strings.ToLower(claims.AppID) {
+				c.JSON(http.StatusForbidden, gin.H{"error": "X-App-ID does not match the token's application"})
+				return
+			}
+		}
 		if appPtr, lookupErr := h.Service.AppLookup(claims.AppID); lookupErr == nil && appPtr != nil {
 			accessTTL, refreshTTL = ResolveTokenTTLs(appPtr)
 		}

@@ -71,3 +71,17 @@ func TestAuthMiddlewareSetsTokenAppAsContextAppID(t *testing.T) {
 		t.Fatalf("context app id = %s, want %s", reached, appA)
 	}
 }
+
+func TestAuthMiddlewareSingleTenantNoHeaderUsesTokenApp(t *testing.T) {
+	skipWithoutRedis(t)
+	appB := "22222222-2222-2222-2222-222222222222"
+
+	var reached uuid.UUID
+	w := appIDTestRequest(t, appIDTestRouter(false, &reached), appB, "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("want 200 when no X-App-ID was sent, got %d (%s)", w.Code, w.Body.String())
+	}
+	if reached.String() != appB {
+		t.Fatalf("context app id = %s, want the token's app %s", reached, appB)
+	}
+}
