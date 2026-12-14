@@ -56,9 +56,8 @@ func ResolveConfig(app *models.Application) BruteForceConfig {
 		DelayMaxSeconds: 16,
 		DelayTierTTL:    30 * time.Minute,
 
-		CaptchaEnabled:   true,
-		CaptchaSiteKey:   "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI", // #nosec G101 -- Google's public reCAPTCHA v2 test site key, always passes; intended to be overridden per-app
-		CaptchaSecretKey: "6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe", // #nosec G101 -- Google's public reCAPTCHA v2 test secret key, always passes; intended to be overridden per-app
+		// CAPTCHA stays off until an app supplies its own site and secret keys.
+		CaptchaEnabled:   false,
 		CaptchaThreshold: 3,
 	}
 
@@ -102,9 +101,6 @@ func ResolveConfig(app *models.Application) BruteForceConfig {
 			cfg.DelayTierTTL = d
 		}
 	}
-	if app.BfCaptchaEnabled != nil {
-		cfg.CaptchaEnabled = *app.BfCaptchaEnabled
-	}
 	if app.BfCaptchaSiteKey != nil && *app.BfCaptchaSiteKey != "" {
 		cfg.CaptchaSiteKey = *app.BfCaptchaSiteKey
 	}
@@ -114,6 +110,9 @@ func ResolveConfig(app *models.Application) BruteForceConfig {
 	if app.BfCaptchaThreshold != nil {
 		cfg.CaptchaThreshold = *app.BfCaptchaThreshold
 	}
+	// Enabled only with both keys present, unless the app explicitly turned it off.
+	hasKeys := cfg.CaptchaSiteKey != "" && cfg.CaptchaSecretKey != ""
+	cfg.CaptchaEnabled = hasKeys && (app.BfCaptchaEnabled == nil || *app.BfCaptchaEnabled)
 
 	return cfg
 }
