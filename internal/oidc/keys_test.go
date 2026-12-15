@@ -93,7 +93,7 @@ func TestPublicKeyToJWK(t *testing.T) {
 		t.Fatalf("failed to decode JWK N: %v", err)
 	}
 	recoveredN := new(big.Int).SetBytes(nBytes)
-	if recoveredN.Cmp(key.PublicKey.N) != 0 {
+	if recoveredN.Cmp(key.N) != 0 {
 		t.Error("JWK N does not match public key modulus")
 	}
 
@@ -103,8 +103,8 @@ func TestPublicKeyToJWK(t *testing.T) {
 		t.Fatalf("failed to decode JWK E: %v", err)
 	}
 	recoveredE := int(new(big.Int).SetBytes(eBytes).Int64())
-	if recoveredE != key.PublicKey.E {
-		t.Errorf("JWK E %d != public key exponent %d", recoveredE, key.PublicKey.E)
+	if recoveredE != key.E {
+		t.Errorf("JWK E %d != public key exponent %d", recoveredE, key.E)
 	}
 }
 

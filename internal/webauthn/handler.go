@@ -569,17 +569,17 @@ func (h *Handler) FinishPasswordlessLogin(c *gin.Context) {
 func extractUserAndApp(c *gin.Context) (uuid.UUID, uuid.UUID, error) {
 	userIDVal, exists := c.Get("userID")
 	if !exists {
-		return uuid.UUID{}, uuid.UUID{}, fmt.Errorf("User ID not found in context")
+		return uuid.UUID{}, uuid.UUID{}, fmt.Errorf("user ID not found in context")
 	}
 
 	userID, err := uuid.Parse(userIDVal.(string))
 	if err != nil {
-		return uuid.UUID{}, uuid.UUID{}, fmt.Errorf("Invalid user ID")
+		return uuid.UUID{}, uuid.UUID{}, fmt.Errorf("invalid user ID")
 	}
 
 	appIDVal, exists := c.Get("app_id")
 	if !exists {
-		return uuid.UUID{}, uuid.UUID{}, fmt.Errorf("App ID missing from context")
+		return uuid.UUID{}, uuid.UUID{}, fmt.Errorf("app ID missing from context")
 	}
 	appID := appIDVal.(uuid.UUID)
 

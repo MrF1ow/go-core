@@ -383,7 +383,8 @@ func (h *Handler) VerifyLogin(c *gin.Context) {
 			return
 		}
 
-		if userMethod == emailpkg.TwoFAMethodPasskey {
+		switch userMethod {
+		case emailpkg.TwoFAMethodPasskey:
 			// Passkey 2FA uses a two-step challenge-response flow via separate endpoints:
 			// POST /2fa/passkey/begin → POST /2fa/passkey/finish
 			// It cannot be verified with a simple code through this endpoint.
@@ -391,19 +392,19 @@ func (h *Handler) VerifyLogin(c *gin.Context) {
 				Error: "Passkey 2FA requires the /2fa/passkey/begin and /2fa/passkey/finish endpoints",
 			})
 			return
-		} else if userMethod == emailpkg.TwoFAMethodEmail {
+		case emailpkg.TwoFAMethodEmail:
 			// Email 2FA code verification
 			method = "email"
 			verificationErr = h.Service.VerifyEmail2FACode(appID, userID, req.Code)
-		} else if userMethod == emailpkg.TwoFAMethodSMS {
+		case emailpkg.TwoFAMethodSMS:
 			// SMS 2FA code verification
 			method = "sms"
 			verificationErr = h.Service.VerifySMS2FACode(appID, userID, req.Code)
-		} else if userMethod == emailpkg.TwoFAMethodBackupEmail {
+		case emailpkg.TwoFAMethodBackupEmail:
 			// Backup email 2FA code verification
 			method = "backup_email"
 			verificationErr = h.Service.VerifyBackupEmail2FACode(appID, userID, req.Code)
-		} else {
+		default:
 			// TOTP code verification (default)
 			method = "totp"
 			verificationErr = h.Service.VerifyTOTP(userID, req.Code)
@@ -454,7 +455,7 @@ func (h *Handler) VerifyLogin(c *gin.Context) {
 				}
 				if plainToken, tdErr := h.Service.CreateTrustedDevice(appID, userUUIDForDevice, deviceName, userAgent, ipAddress, maxDays); tdErr == nil {
 					secureCookie, sameSite := h.trustedDeviceCookieAttrs()
-					http.SetCookie(c.Writer, &http.Cookie{ // #nosec G124 -- Secure is set dynamically via trustedDeviceCookieAttrs(); HttpOnly is always true
+					http.SetCookie(c.Writer, &http.Cookie{ // #nosec G124 -- SameSite defaults to None, which cross-site trusted-device cookies need, and G124 only accepts Lax or Strict. Secure is true for SameSite=None and in release mode; it is false for lax or strict outside release mode so localhost HTTP can store the cookie. HttpOnly is true.
 						Name:     "trusted_device",
 						Value:    plainToken,
 						Path:     "/",

@@ -47,7 +47,7 @@ type OIDCClientResponse struct {
 	Name              string `json:"name"`
 	Description       string `json:"description"`
 	ClientID          string `json:"client_id"`
-	ClientSecret      string `json:"client_secret,omitempty"` // #nosec G101 -- only present on create/rotate
+	ClientSecret      string `json:"client_secret,omitempty"` // Only present on create/rotate
 	RedirectURIs      string `json:"redirect_uris"`
 	AllowedGrantTypes string `json:"allowed_grant_types"`
 	AllowedScopes     string `json:"allowed_scopes"`
@@ -90,7 +90,7 @@ type OIDCRevokeRequest struct {
 	Token         string `form:"token" validate:"required"`
 	TokenTypeHint string `form:"token_type_hint"` // "access_token" or "refresh_token"
 	ClientID      string `form:"client_id"`
-	ClientSecret  string `form:"client_secret"` // #nosec G101 -- DTO field
+	ClientSecret  string `form:"client_secret"`
 }
 
 // ─── Token endpoint ────────────────────────────────────────────────────────────
@@ -101,22 +101,22 @@ type OIDCTokenRequest struct {
 	Code         string `form:"code"`
 	RedirectURI  string `form:"redirect_uri"`
 	ClientID     string `form:"client_id"`
-	ClientSecret string `form:"client_secret"` // #nosec G101 -- DTO field
+	ClientSecret string `form:"client_secret"`
 	// PKCE
 	CodeVerifier string `form:"code_verifier"`
 	// Refresh token grant
-	RefreshToken string `form:"refresh_token"` // #nosec G101 -- DTO field
+	RefreshToken string `form:"refresh_token"`
 	// Client credentials grant
 	Scope string `form:"scope"`
 }
 
 // OIDCTokenResponse is returned by the token endpoint.
 type OIDCTokenResponse struct {
-	AccessToken  string `json:"access_token"`            // #nosec G101 -- DTO field
-	TokenType    string `json:"token_type"`              // always "Bearer"
-	ExpiresIn    int    `json:"expires_in"`              // seconds
-	IDToken      string `json:"id_token,omitempty"`      // #nosec G101 -- DTO field
-	RefreshToken string `json:"refresh_token,omitempty"` // #nosec G101 -- DTO field
+	AccessToken  string `json:"access_token"`
+	TokenType    string `json:"token_type"` // always "Bearer"
+	ExpiresIn    int    `json:"expires_in"` // seconds
+	IDToken      string `json:"id_token,omitempty"`
+	RefreshToken string `json:"refresh_token,omitempty"`
 	Scope        string `json:"scope,omitempty"`
 }
 
@@ -178,6 +178,6 @@ type OIDCAuthorizeRequest struct {
 
 // OIDCConsentSubmitRequest is the form body for POST /oidc/:app_id/authorize (consent grant)
 type OIDCConsentSubmitRequest struct {
-	ConsentToken string `form:"consent_token" validate:"required"` // #nosec G101 -- CSRF-like token
-	Action       string `form:"action"`                            // "approve" or "deny"
+	ConsentToken string `form:"consent_token" validate:"required"`
+	Action       string `form:"action"` // "approve" or "deny"
 }

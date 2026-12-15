@@ -244,7 +244,7 @@ func (h *Handler) AuthorizeSubmit(c *gin.Context) {
 
 	// ── Login form submission ──────────────────────────────────────────────
 	email := c.PostForm("email")
-	password := c.PostForm("password") // #nosec G101 -- form field, not a credential constant
+	password := c.PostForm("password")
 	// ui_theme may be forwarded as a hidden form field from the login page
 	postUITheme := c.PostForm("ui_theme")
 	theme, primaryColor := clientThemeWithOverride(client, app, postUITheme)

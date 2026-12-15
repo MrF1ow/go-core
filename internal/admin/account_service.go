@@ -186,7 +186,7 @@ func (s *AccountService) ValidateCSRFToken(sessionID, token string) bool {
 
 // TwoFASetupResponse contains the TOTP secret and QR code for setup.
 type TwoFASetupResponse struct {
-	Secret     string `json:"secret"` // #nosec G101 -- TOTP secret for setup, not a hardcoded credential
+	Secret     string `json:"secret"`
 	QRCodeData []byte `json:"qr_code_data"`
 }
 

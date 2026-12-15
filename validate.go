@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -92,9 +93,13 @@ func isRemoteAssetURL(s string) bool {
 }
 
 func validateBrandingFile(field, path string) error {
-	info, err := os.Stat(path)
+	cleaned := filepath.Clean(path)
+	info, err := os.Stat(cleaned)
 	if err != nil {
-		return fmt.Errorf("core: Config.Admin.Branding.%s file not found: %s", field, path)
+		return fmt.Errorf("core: Config.Admin.Branding.%s file not found: %s", field, cleaned)
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("core: Config.Admin.Branding.%s file is not a regular file: %s", field, cleaned)
 	}
 	if info.Size() > maxBrandingFileSize {
 		return fmt.Errorf("core: Config.Admin.Branding.%s file too large (%d bytes, max %d)", field, info.Size(), maxBrandingFileSize)

@@ -27,9 +27,25 @@ func RunMigrations(ctx context.Context, pool *pgxpool.Pool, migrationsDir string
 	return runMigrationsFS(ctx, pool, os.DirFS(migrationsDir), ".")
 }
 
+// migrationLockKey is the Postgres advisory lock key that serialises migration
+// runs on one database (fixed so every process and replica uses the same key).
+const migrationLockKey int64 = 0x676f636f72656d67 // "gocoremg"
+
 func runMigrationsFS(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS, dir string) error {
+	// Several processes (replicas booting together, parallel test packages)
+	// may migrate the same database at once. Without a lock they race on
+	// CREATE statements and fail with duplicate-key or "already exists"
+	// errors, so hold a session advisory lock for the whole run.
+	// Every statement below runs on the connection that holds the lock, so a
+	// pool with a single connection cannot deadlock against itself.
+	conn, unlock, err := lockMigrations(ctx, pool)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+
 	// Ensure schema_migrations table exists
-	_, err := pool.Exec(ctx, `
+	_, err = conn.Exec(ctx, `
 		CREATE TABLE IF NOT EXISTS schema_migrations (
 			id SERIAL PRIMARY KEY,
 			version VARCHAR(255) NOT NULL UNIQUE,
@@ -46,7 +62,7 @@ func runMigrationsFS(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS, dir st
 	}
 
 	// Get already-applied migrations
-	rows, err := pool.Query(ctx, "SELECT version FROM schema_migrations ORDER BY version")
+	rows, err := conn.Query(ctx, "SELECT version FROM schema_migrations ORDER BY version")
 	if err != nil {
 		return fmt.Errorf("query applied migrations: %w", err)
 	}
@@ -59,6 +75,12 @@ func runMigrationsFS(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS, dir st
 			return err
 		}
 		applied[v] = true
+	}
+	// The migrations below run on this same connection, so the result set
+	// must be closed first.
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("read applied migrations: %w", err)
 	}
 
 	// Read migration files
@@ -92,7 +114,7 @@ func runMigrationsFS(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS, dir st
 			return fmt.Errorf("read migration %s: %w", file, err)
 		}
 
-		tx, err := pool.Begin(ctx)
+		tx, err := conn.Begin(ctx)
 		if err != nil {
 			return fmt.Errorf("begin tx for %s: %w", file, err)
 		}
@@ -123,6 +145,30 @@ func runMigrationsFS(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS, dir st
 
 	log.Println("Migration check completed!")
 	return nil
+}
+
+// lockMigrations takes the migration advisory lock on a dedicated pool
+// connection and returns that connection and a func that releases both. If the unlock fails the
+// connection is closed so the pool never hands out a session still holding
+// the lock.
+func lockMigrations(ctx context.Context, pool *pgxpool.Pool) (*pgxpool.Conn, func(), error) {
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return nil, nil, fmt.Errorf("acquire connection for migration lock: %w", err)
+	}
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", migrationLockKey); err != nil {
+		conn.Release()
+		return nil, nil, fmt.Errorf("take migration lock: %w", err)
+	}
+	return conn, func() {
+		if _, err := conn.Exec(context.Background(), "SELECT pg_advisory_unlock($1)", migrationLockKey); err != nil {
+			log.Printf("Warning: Failed to release migration lock, closing its connection: %v", err)
+			if closeErr := conn.Conn().Close(context.Background()); closeErr != nil {
+				log.Printf("Warning: Failed to close migration lock connection: %v", closeErr)
+			}
+		}
+		conn.Release()
+	}, nil
 }
 
 func isForwardMigration(name string) bool {

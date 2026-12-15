@@ -10,7 +10,7 @@ type EmailServerConfigRequest struct {
 	SMTPHost     string `json:"smtp_host" validate:"required"`
 	SMTPPort     int    `json:"smtp_port" validate:"required,min=1,max=65535"`
 	SMTPUsername string `json:"smtp_username,omitempty"`
-	SMTPPassword string `json:"smtp_password,omitempty"` // #nosec G101 -- This is a DTO field
+	SMTPPassword string `json:"smtp_password,omitempty"`
 	FromAddress  string `json:"from_address" validate:"required,email"`
 	FromName     string `json:"from_name,omitempty"`
 	UseTLS       bool   `json:"use_tls"`

@@ -2,9 +2,10 @@ package log
 
 import (
 	"context"
+	cryptorand "crypto/rand"
+	"encoding/binary"
 	"encoding/json"
 	"log"
-	"math/rand"
 	"time"
 
 	"github.com/MrF1ow/go-core/internal/config"
@@ -121,6 +122,24 @@ func (s *Service) SetAnomalyCallback(cb AnomalyCallback) {
 	s.anomalyCallback = cb
 }
 
+// dropSampled reports whether this event is omitted for the configured rate.
+// rnd is in [0, 1). A rate of 1 or more keeps every event.
+func dropSampled(rate, rnd float64) bool {
+	return rate < 1.0 && rnd > rate
+}
+
+// samplingUnit returns a value in [0, 1) from crypto/rand.
+// A read error returns 0 so the event is kept.
+func samplingUnit() float64 {
+	var buf [8]byte
+	if _, err := cryptorand.Read(buf[:]); err != nil {
+		log.Printf("activity log sampling: crypto/rand failed, keeping event: %v", err)
+		return 0
+	}
+	n := binary.BigEndian.Uint64(buf[:]) >> 11
+	return float64(n) / (1 << 53)
+}
+
 // LogActivity logs a user activity asynchronously with smart filtering.
 // Events with a nil userID are silently dropped because activity_logs
 // requires a valid FK reference into the users table.
@@ -136,11 +155,8 @@ func (s *Service) LogActivity(appID, userID uuid.UUID, eventType, ipAddress, use
 		return
 	}
 
-	// Check sampling rate for high-frequency events
 	samplingRate := cfg.GetSamplingRate(eventType)
-	// #nosec G404 -- Using math/rand for non-cryptographic sampling is acceptable
-	if samplingRate < 1.0 && rand.Float64() > samplingRate {
-		// Skip this log entry based on sampling
+	if samplingRate < 1.0 && dropSampled(samplingRate, samplingUnit()) {
 		return
 	}
 

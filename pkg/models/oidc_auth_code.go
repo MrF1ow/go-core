@@ -20,7 +20,7 @@ type OIDCAuthCode struct {
 	UserID uuid.UUID `json:"user_id"`
 
 	// Code is the random single-use authorization code sent to the redirect_uri
-	Code string `json:"code"` // #nosec G101 -- random code, not a secret credential
+	Code string `json:"code"`
 
 	// RedirectURI must exactly match the redirect_uri used in the token request
 	RedirectURI string `json:"redirect_uri"`
