@@ -75,7 +75,7 @@ Defined in `internal/email/resolver.go`. Resolution priority (lowest to highest)
 | Source | Variables | How Resolved |
 |--------|-----------|-------------|
 | `user` (auto) | `user_email`, `user_name`, `first_name`, `last_name`, `locale`, `profile_picture` | From DB user record |
-| `setting` (auto) | `app_name`, `frontend_url` | app name from DB/env, frontend_url from env |
+| `setting` (auto) | `app_name`, `frontend_url` | app name from DB/env; frontend_url from the app's FrontendURL, then FRONTEND_URL, then the default |
 | `explicit` (caller) | `verification_link`, `verification_token`, `reset_link`, `code`, `expiration_minutes`, `change_time`, `magic_link` | Must be passed by calling code |
 
 All variable constants are in `internal/email/types.go`.
@@ -92,7 +92,7 @@ Defined in `internal/email/renderer.go`:
 
 The renderer converts all variables to both `snake_case` and `PascalCase` forms, so templates can use either style.
 
-Subject lines always use Go template syntax regardless of engine.
+Subject lines use Go template syntax, except with the `placeholder` engine, where they use `{app_name}` like the body.
 
 ## Email Types (11 built-in)
 
@@ -115,6 +115,9 @@ Defined in `internal/email/defaults.go`. All use `go_template` engine, provide b
 | `SendAccountDeactivatedEmail` | account_deactivated | (none) |
 | `SendPasswordChangedEmail` | password_changed | change_time |
 | `SendMagicLinkEmail` | magic_link | magic_link, expiration_minutes=10 |
+| `SendNewDeviceLoginEmail` | new_device_login | login_ip, login_location, login_device, login_time |
+| `SendSuspiciousActivityEmail` | suspicious_activity | the login_* variables, alert_type, alert_details |
+| `SendBackupEmailVerification` | backup_email_verification | verification_link, verification_token, backup_email, expiration_minutes=30 |
 | `SendAdmin2FACodeEmail` | N/A (hardcoded HTML) | Bypasses app-scoped resolution |
 | `SendAdminMagicLinkEmail` | N/A (hardcoded HTML) | Bypasses app-scoped resolution |
 
@@ -132,7 +135,7 @@ Uses `gopkg.in/mail.v2`.
 
 **Dev mode:** If SMTP host is empty or `"smtp.example.com"`, logs email to stdout (no error).
 
-**TLS handling:**
+**TLS handling (only when the server config has `UseTLS`):**
 - Port 465: implicit SSL (`d.SSL = true`)
 - Other ports: `MandatoryStartTLS`, MinVersion TLS 1.2
 

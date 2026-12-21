@@ -194,5 +194,5 @@ After the Sources Consulted block, if the user's `why` question is a precursor t
 - `references/epistemics.md`. Confidence tiers and phrasing guide. The synthesizer must follow it.
 - `references/investigator-prompt.md`. Base prompt template for investigator subagents.
 - `references/source-playbook.md`. Index pointing at the category playbooks below.
-- `references/sources/*.md`. `code-archaeology.md` for git/`gh`, plus cross-cutting `incident-postmortem.md`. Do not look for deleted Linear/Notion/Slack/Datadog/Sentry/Databricks playbooks.
+- `references/sources/*.md`. `code-archaeology.md` for git/`gh`, plus cross-cutting `incident-postmortem.md`.
 - `references/synthesizer-prompt.md`. Prompt template for the synthesizer subagent, including the output format.

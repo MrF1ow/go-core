@@ -7,7 +7,7 @@ This skill walks through the full workflow for adding new API functionality. The
 Every feature follows this exact stack. Build bottom-up:
 
 ```
-migrations/                  → SQL migration (if new table needed). Next unused prefix is 025.
+migrations/                  → SQL migration (if new table needed). Use the number after the highest existing prefix.
 pkg/models/                  → Model struct (if new table needed)
 internal/queries/            → SQLC query, then `sqlc generate`
 internal/schema.sql          → keep in sync with the live schema
@@ -71,26 +71,28 @@ Create `internal/<domain>/repository.go`. Add the SQL to `internal/queries/` and
 Create `internal/<domain>/service.go`. Business logic lives here, not in handlers:
 
 ```go
-type Service interface {
-    Create(appID uuid.UUID, req dto.CreateWidgetRequest) (*models.Widget, error)
+type Service struct {
+    repo *Repository
 }
 
-type service struct {
-    repo Repository
+func NewService(repo *Repository) *Service {
+    return &Service{repo: repo}
 }
 
-func NewService(repo Repository) Service {
-    return &service{repo: repo}
+func (s *Service) Create(appID uuid.UUID, req dto.CreateWidgetRequest) (*models.Widget, error) {
+    // ...
 }
 ```
 
 If you need cross-domain dependencies (RBAC lookups, webhook dispatch, session management), use callback function fields rather than importing other domain packages:
 
 ```go
-type service struct {
-    repo            Repository
-    LookupRoles     func(userID, appID uuid.UUID) ([]string, error)  // set in internal/coreapp/app.go
-    WebhookService  webhook.Dispatcher                                // set in internal/coreapp/app.go
+type RoleLookupFunc func(appID, userID string) ([]string, error)
+
+type Service struct {
+    repo           *Repository
+    LookupRoles    RoleLookupFunc    // set in internal/coreapp/app.go
+    WebhookService *webhook.Service  // set in internal/coreapp/app.go
 }
 ```
 
@@ -102,10 +104,10 @@ Create `internal/<domain>/handler.go`. Every public handler method needs Swagger
 
 ```go
 type Handler struct {
-    Service Service
+    Service *Service
 }
 
-func NewHandler(service Service) *Handler {
+func NewHandler(service *Service) *Handler {
     return &Handler{Service: service}
 }
 

@@ -22,20 +22,19 @@ Extends Conventional Commits with auth-API-specific types and scopes.
 | `refactor` | Restructure without behavior change |
 | `test` | Adding or updating tests |
 | `chore` | Build, deps, CI, config |
-| `deps` | Dependency updates (especially security-related) |
 
 ## Scopes
 
 Pick the most specific scope that fits. Multi-scope is OK for cross-cutting changes: `feat(auth,middleware)`.
 
 ### Domain scopes
-`auth`, `user`, `social`, `twofa`, `email`, `webauthn`, `oidc`, `rbac`, `webhook`, `session`, `sessiongroup`, `bruteforce`, `geoip`, `sso`, `admin`, `health`
+`auth`, `user`, `social`, `twofa`, `email`, `webauthn`, `oidc`, `rbac`, `webhook`, `session`, `sessiongroup`, `bruteforce`, `geoip`, `sso`, `admin`, `operator`, `log`, `health`
 
 ### Package scopes  
 `app`, `middleware`, `database`, `redis`, `models`, `dto`, `jwt`, `config`, `sms`
 
 ### Infrastructure scopes
-`api`, `docker`, `build`, `ci`
+`api`, `docker`, `build`, `ci`, `deps`
 
 ## Security-First Messaging
 
@@ -53,7 +52,7 @@ BREAKING CHANGE: Invalid tokens return 401 instead of 500
 For dependency updates that fix vulnerabilities, reference CVEs:
 
 ```
-deps(security): update golang.org/x/crypto to v0.17.0
+security(deps): update golang.org/x/crypto to v0.17.0
 
 Addresses CVE-2023-45288, CVE-2023-45289
 ```
@@ -77,5 +76,6 @@ make fmt       # format
 make test      # tests pass
 make lint      # linter clean
 make security  # gosec + govulncheck
+make build-prod # production build compiles
 make swag-init # if API routes changed
 ```

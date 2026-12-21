@@ -7,7 +7,7 @@ description: Configure which models pstack uses per role. In this repo the map i
 
 This repo's map lives at `.cursor/rules/pstack-models.mdc`. That file is the source of truth. Cloud Agent `install` and `start` copy it to `~/.cursor/rules/pstack-models.mdc` so skills that Read the home path still hit it.
 
-Do not write upstream defaults (fable, opus 5, `-fast`, `-max`, `-xhigh`). Do not replace the project file with a template from this skill's old shape.
+Do not write upstream defaults (fable, opus 5, `-fast`, `-max`, `-xhigh`). Do not replace the project file with a template.
 
 ## Steps
 
