@@ -108,10 +108,10 @@ All fields optional. Zero-value = default Bootstrap appearance. `LogoURL` and `F
 Change the admin dashboard URL prefix (default `/gui`):
 
 ```go
-cfg.Admin.AdminBasePath = "/admin"  // dashboard at /admin/login instead of /gui/login
+cfg.Admin.AdminBasePath = "/dashboard"  // dashboard at /dashboard/login instead of /gui/login
 ```
 
-Env var: `ADMIN_BASE_PATH`. Must start with `/` and must not end with `/`.
+Env var: `ADMIN_BASE_PATH`. Must start with `/` and must not end with `/`. Do not use `/admin`: the admin JSON API is mounted there.
 
 ## Database Migrations
 
@@ -225,6 +225,7 @@ CREATE TABLE orders (
 - `/activity-logs`, `/activity-logs/*`
 - `/magic-link/*`
 - `/app/*` (per-app API key routes)
+- `/app-config/*` (public login config)
 - `/sso/*` (cross-app SSO)
 - `/phone`, `/phone/*`
 

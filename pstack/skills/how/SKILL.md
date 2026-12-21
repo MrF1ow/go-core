@@ -114,7 +114,7 @@ After the explanation is complete, spawn one architectural critic per model in t
 
 For each critic:
 - `subagent_type`: `generalPurpose`
-- `model`: one model from the configured how-critics list. These are minimum reasoning levels. The lead should escalate any model when the architecture warrants deeper analysis.
+- `model`: one model from the configured how-critics list. Use the tiers as configured.
 - `readonly`: `true`
 
 Read `references/critic-prompt.md` for the prompt template. Each critic gets:

@@ -36,10 +36,10 @@ During 2FA verification, the user gets a temporary token (not a full access toke
 ## Patterns to Follow
 
 ### Password Handling
-- Always bcrypt with `bcrypt.DefaultCost` (currently 10, but check `golang.org/x/crypto/bcrypt`)
+- Hash user passwords with bcrypt at `bcryptCost` (12, `internal/user/service.go`), not `bcrypt.DefaultCost`
 - Never log passwords, even hashed ones
 - Password reset tokens are single-use and time-limited
-- Validate complexity in DTOs via validator tags, not in service layer
+- DTO validator tags enforce length only. Complexity is per-app: call `ValidatePasswordPolicy(password, &app)` in the service
 
 ### Session Management
 - Sessions tracked in Redis with user ID + app ID + device metadata
@@ -53,13 +53,14 @@ During 2FA verification, the user gets a temporary token (not a full access toke
 - `middleware.RateLimitMiddleware()` — per-endpoint rate limiting
 - `middleware.IPRuleMiddleware()` — GeoIP and CIDR-based access control
 - `middleware.CSRFMiddleware()` — timing-safe CSRF for admin GUI forms
-- `middleware.APIKeyMiddleware()` — per-app API key validation with scopes
+- `middleware.AppApiKeyMiddleware()` — per-app API key validation with scopes
+- `middleware.AdminAuthMiddleware()` — admin API key validation, attaches the operator principal
 
 ### Cookie Security
 - Trusted device cookies use configurable SameSite via `TRUSTED_DEVICE_COOKIE_SAMESITE`
 - The setting resolves through a 3-tier chain: env var > DB (admin GUI) > default ("none")
 - `SameSite=None` requires `Secure=true` (enforced automatically)
-- Session cookies follow the same pattern
+- The admin session cookie ignores this setting: always `HttpOnly` and `SameSite=Strict`, `Secure` over HTTPS (`SetSessionCookie`)
 
 ### Error Responses
 Never leak internal state through errors:
@@ -86,7 +87,7 @@ Before merging any auth-related change:
 
 - [ ] No raw DB errors exposed to clients
 - [ ] Passwords hashed with bcrypt (never plaintext, never reversible)
-- [ ] JWT tokens validated for type (access vs refresh vs temporary)
+- [ ] JWT tokens validated for type (access vs refresh); the 2FA temporary token is an opaque Redis token, not a JWT
 - [ ] New endpoints added to correct route group (public vs protected vs admin)
 - [ ] Multi-tenancy respected — queries filter by `AppID`
 - [ ] Input validated via DTO validator tags before hitting service layer
@@ -106,4 +107,4 @@ make security-scan     # gosec only
 make vulnerability-scan # govulncheck only
 ```
 
-Configuration in `.gosec.json` — medium severity threshold, includes test files.
+Configuration in `.gosec.json`, which excludes no rules. The scan skips `internal/sqlcgen/`.

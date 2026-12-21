@@ -1,9 +1,3 @@
----
-name: auth-flows
-description: Detailed documentation of the 4 authentication systems, token lifecycle, middleware pipeline, session management, and RBAC authorization.
-license: MIT
----
-
 ## Authentication Systems Overview
 
 The project has 4 independent authentication systems:
@@ -11,9 +5,9 @@ The project has 4 independent authentication systems:
 | System | Mechanism | Middleware File | Context Keys Set |
 |--------|-----------|-----------------|------------------|
 | User JWT | Bearer token | `internal/middleware/auth.go` | `userID`, `appID`, `roles`, `sessionID` |
-| Admin API Key | Static env + DB keys | `internal/middleware/admin_auth.go` | `auth_type = "admin"` |
+| Admin API Key | Static env + DB keys | `internal/middleware/admin_auth.go` | `auth_type = "admin"`, `operator_principal` |
 | App API Key | DB-backed per-app keys | `internal/middleware/app_api_key.go` | `auth_type = "app"` |
-| Admin GUI Session | HTTP-only cookie + Redis | `internal/middleware/gui_auth.go` | `admin_id`, `admin_username`, `admin_session_id` |
+| Admin GUI Session | HTTP-only cookie + Redis | `internal/middleware/gui_auth.go` | `admin_id`, `admin_username`, `admin_session_id`, `operator_principal`, `gui_base_path` |
 
 ## 1. User JWT Authentication
 
@@ -27,7 +21,7 @@ The project has 4 independent authentication systems:
 
 **Refresh Token:**
 - Generated alongside access token
-- Contains: UserID, AppID, SessionID, TokenType="refresh"
+- Contains: UserID, AppID, SessionID, TokenType="refresh", Roles[]
 - Expiry: 720 hours default (configurable via `REFRESH_TOKEN_EXPIRATION_HOURS`)
 - Used via `POST /refresh-token` to get a new access+refresh pair
 - Old refresh token is rotated (new one issued, session updated)
@@ -69,7 +63,7 @@ The project has 4 independent authentication systems:
    OR POST /2fa/passkey/begin + /finish for passkey 2FA
 3. Verify code against:
    - TOTP: pquerna/otp library validation
-   - Email: 6-digit code stored in Redis (10 min TTL)
+   - Email, SMS, backup email: 6-digit code stored in Redis (5 min TTL)
    - Recovery: bcrypt-hashed codes stored in user record
    - Passkey: WebAuthn assertion ceremony
 4. On success: generate real access+refresh tokens, create session
@@ -82,8 +76,8 @@ The project has 4 independent authentication systems:
 2. Provider redirects to GET /auth/{provider}/callback
 3. Exchange code for tokens, fetch user profile
 4. Find or create user (match by provider+provider_user_id+app_id)
-5. Generate access+refresh tokens, create session
-6. If 2FA enabled: same 2FA flow as above
+5. If 2FA enabled for the user and the app: redirect with a temp token, then same 2FA flow as above
+6. Otherwise: generate access+refresh tokens, create session
 ```
 
 ### Magic Link Flow
@@ -116,13 +110,14 @@ The project has 4 independent authentication systems:
 2. Fast path: compare against ADMIN_API_KEY env var (constant-time)
 3. Fallback: SHA-256 hash the key, look up in api_keys table
    - Validate key_type == "admin"
-   - Async update last_used_at
-4. Set context: auth_type = "admin"
+   - Load the key's operator role grants; a key with no operator role gets 401
+   - Async update last_used_at and daily usage
+4. Set context: auth_type = "admin", operator_principal (superadmin for the env key)
 ```
 
 ### Key Format
-- Prefix: `ak_` + 24 random bytes base64-encoded
-- Storage: SHA-256 hash in DB, prefix (8 chars) + suffix (4 chars) for display
+- Format: `ak_` (admin) or `apk_` (app) + 24 random bytes hex-encoded
+- Storage: SHA-256 hash in DB, prefix (first 12 chars, type prefix included) + suffix (4 chars) for display
 - Generation: `internal/admin/apikey_util.go`
 
 ## 3. Per-Application API Key Authentication
@@ -152,8 +147,9 @@ The GUI path prefix is configurable via `Config.Admin.AdminBasePath` (default `/
 ```
 1. Read "admin_session" cookie
 2. Call sessionValidator.ValidateSession(sessionID) -> *AdminAccount
-3. If invalid: clear cookie, redirect to <basePath>/login
-4. Set context: admin_id, admin_username, admin_session_id
+3. If invalid, or the account is disabled: clear cookie, redirect to <basePath>/login
+4. Load the account's operator role grants (500 if the role or lookup is missing)
+5. Set context: operator_principal, admin_id, admin_username, admin_session_id, gui_base_path
 ```
 
 ### Admin Login Flow
@@ -168,7 +164,7 @@ The GUI path prefix is configurable via `Config.Admin.AdminBasePath` (default `/
    - Promote pending session to full session
 4. If no 2FA:
    - Create full session in Redis
-   - Set admin_session cookie (HttpOnly, SameSite=Strict, Secure)
+   - Set admin_session cookie (HttpOnly, SameSite=Strict, Secure over HTTPS)
 ```
 
 ### Admin Sessions (Redis)
@@ -225,46 +221,30 @@ Permissions are `resource:action` pairs (e.g., `user:read`, `settings:write`).
 ### User Sessions (`internal/session/service.go`)
 
 **Redis storage:**
-- `session:{appID}:{sessionID}` -- hash with user_id, refresh_token, ip, user_agent, created_at, last_active
-- `user_sessions:{appID}:{userID}` -- set of session IDs
+- `app:{appID}:session:{sessionID}` -- hash with user_id, refresh_token, ip, user_agent, created_at, last_active
+- `app:{appID}:user_sessions:{userID}` -- set of session IDs
 
 **Lifecycle:**
 - Created at login (with refresh token)
 - Refreshed on token rotation (new refresh token stored)
 - Revoked individually or all-at-once
-- Max sessions enforced (oldest evicted)
 
 ### Token Blacklisting (`internal/redis/redis.go`)
 
-- `blacklist:access:{tokenHash}` -- individual token blacklist (TTL = remaining token life)
-- `blacklist:user:{userID}` -- user-wide blacklist (TTL = access token TTL)
+- `app:{appID}:blacklist_token:{token}` -- individual token blacklist (TTL = remaining token life)
+- `app:{appID}:blacklist_user:{userID}` -- user-wide blacklist (30 days from `RevokeAllUserSessions`)
 
 ## AppID Extraction (`internal/middleware/app_id.go`)
 
 ```
-1. Skip for /swagger, /admin, and configured admin base path
+1. Skip for /swagger, /admin, /oidc, and configured admin base path
 2. Read X-App-ID header
 3. Fallback: app_id query parameter
 4. Skip for /auth/*/callback (OAuth state carries app_id)
-5. Parse as UUID, set in context
-Default: 00000000-0000-0000-0000-000000000001
+5. Still missing: inject 00000000-0000-0000-0000-000000000001 when Config.MultiTenant is false, else 400
+6. Parse as UUID, set in context
 ```
 
-## Shared Interfaces (`web/context_keys.go`)
+## Shared Interfaces
 
-```go
-type SessionValidator interface {
-    ValidateSession(sessionID string) (*models.AdminAccount, error)
-    GenerateCSRFToken(sessionID string) (string, error)
-    ValidateCSRFToken(sessionID, token string) bool
-}
-
-type ApiKeyValidator interface {
-    FindActiveKeyByHash(keyHash string) (*models.ApiKey, error)
-    UpdateApiKeyLastUsed(id uuid.UUID)
-}
-```
-
-## When To Use This Skill
-
-Load this skill when working on authentication, authorization, middleware, token handling, session management, or any security-related feature.
+`SessionValidator` and `ApiKeyValidator` are defined in `web/context_keys.go`.
