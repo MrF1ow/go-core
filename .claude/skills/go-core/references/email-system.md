@@ -123,11 +123,7 @@ Defined in `internal/email/defaults.go`. All use `go_template` engine, provide b
 
 ### Management Methods
 
-Template CRUD: `GetTemplatesByApp`, `GetGlobalDefaultTemplates`, `GetTemplateByID`, `SaveAppTemplate`, `SaveGlobalTemplate`, `DeleteTemplate`, `ResetTemplateToDefault`, `PreviewTemplate`
-
-Email type CRUD: `GetAllEmailTypes`, `GetEmailTypeByCode`, `CreateEmailType`, `UpdateEmailType`, `DeleteEmailType`
-
-Server config CRUD: `GetServerConfig`, `SaveServerConfig`, `DeleteServerConfig`, `GetAllServerConfigs`, etc.
+CRUD for templates, email types and server configs is also on `Service` in `internal/email/service.go`.
 
 ## SMTP Sending (`internal/email/sender.go`)
 
@@ -148,7 +144,3 @@ Uses `gopkg.in/mail.v2`.
 - `EmailType` (`pkg/models/email_type.go`) -- types with variable definitions as JSONB
 - `EmailTemplate` (`pkg/models/email_template.go`) -- templates scoped to app or global
 - `EmailServerConfig` (`pkg/models/email_server_config.go`) -- SMTP configs scoped to app or global
-
-## When To Use This Skill
-
-Load this skill when working on email sending, email templates, SMTP configuration, template variables, or any email-related feature.

@@ -30,7 +30,7 @@ Pick the most specific scope that fits. Multi-scope is OK for cross-cutting chan
 ### Domain scopes
 `auth`, `user`, `social`, `twofa`, `email`, `webauthn`, `oidc`, `rbac`, `webhook`, `session`, `sessiongroup`, `bruteforce`, `geoip`, `sso`, `admin`, `operator`, `log`, `health`
 
-### Package scopes  
+### Package scopes
 `app`, `middleware`, `database`, `redis`, `models`, `dto`, `jwt`, `config`, `sms`
 
 ### Infrastructure scopes
@@ -76,6 +76,6 @@ make fmt       # format
 make test      # tests pass
 make lint      # linter clean
 make security  # gosec + govulncheck
-make build-prod # production build compiles
+make build-prod # prod build
 make swag-init # if API routes changed
 ```

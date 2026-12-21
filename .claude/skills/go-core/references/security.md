@@ -39,7 +39,7 @@ During 2FA verification, the user gets a temporary token (not a full access toke
 - Hash user passwords with bcrypt at `bcryptCost` (12, `internal/user/service.go`), not `bcrypt.DefaultCost`
 - Never log passwords, even hashed ones
 - Password reset tokens are single-use and time-limited
-- DTO validator tags enforce length only. Complexity is per-app: call `ValidatePasswordPolicy(password, &app)` in the service, as `internal/user/service.go` does
+- DTO validator tags enforce length only. Complexity is per-app: call `ValidatePasswordPolicy(password, &app)` in the service
 
 ### Session Management
 - Sessions tracked in Redis with user ID + app ID + device metadata
@@ -60,7 +60,7 @@ During 2FA verification, the user gets a temporary token (not a full access toke
 - Trusted device cookies use configurable SameSite via `TRUSTED_DEVICE_COOKIE_SAMESITE`
 - The setting resolves through a 3-tier chain: env var > DB (admin GUI) > default ("none")
 - `SameSite=None` requires `Secure=true` (enforced automatically)
-- The admin session cookie does not use this setting: `SetSessionCookie` (`web/context_keys.go`) always sets `HttpOnly` and `SameSite=Strict`, and `Secure` when the request is HTTPS
+- The admin session cookie ignores this setting: always `HttpOnly` and `SameSite=Strict`, `Secure` over HTTPS (`SetSessionCookie`)
 
 ### Error Responses
 Never leak internal state through errors:

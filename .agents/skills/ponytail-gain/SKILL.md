@@ -15,9 +15,8 @@ files, or persist anything.
 
 The figures are the published benchmark medians (5 everyday tasks: email
 validator, debounce, CSV sum, countdown timer, rate limiter; three models:
-Haiku, Sonnet, Opus). They are measured, not computed from the current repo.
-Source: `benchmarks/` and the README in the upstream repo
-(https://github.com/DietrichGebert/ponytail), not in this one.
+Haiku, Sonnet, Opus). Measured, not from this repo.
+Source: github.com/DietrichGebert/ponytail (`benchmarks/`).
 
 ## Scoreboard
 

@@ -1,9 +1,3 @@
----
-name: auth-flows
-description: Detailed documentation of the 4 authentication systems, token lifecycle, middleware pipeline, session management, and RBAC authorization.
-license: MIT
----
-
 ## Authentication Systems Overview
 
 The project has 4 independent authentication systems:
@@ -251,22 +245,6 @@ Permissions are `resource:action` pairs (e.g., `user:read`, `settings:write`).
 6. Parse as UUID, set in context
 ```
 
-## Shared Interfaces (`web/context_keys.go`)
+## Shared Interfaces
 
-```go
-type SessionValidator interface {
-    ValidateSession(sessionID string) (*models.AdminAccount, error)
-    GenerateCSRFToken(sessionID string) (string, error)
-    ValidateCSRFToken(sessionID, token string) bool
-}
-
-type ApiKeyValidator interface {
-    FindActiveKeyByHash(keyHash string) (*models.ApiKey, error)
-    UpdateApiKeyLastUsed(id uuid.UUID)
-    IncrementDailyUsage(id uuid.UUID)
-}
-```
-
-## When To Use This Skill
-
-Load this skill when working on authentication, authorization, middleware, token handling, session management, or any security-related feature.
+`SessionValidator` and `ApiKeyValidator` are defined in `web/context_keys.go`.
